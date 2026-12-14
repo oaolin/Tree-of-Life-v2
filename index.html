@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f5d46">
+  <meta name="description" content="人生樹：用一棵樹記住每一段關係，追蹤互動、生日與久未聯絡的朋友。離線可用、資料留在自己的裝置。">
+  <title>人生樹 · 記住每一段關係</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳至主要內容</a>
+
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5v2.2M12 18.3v2.2M4.6 7.8l1.9 1.1M17.5 15.1l1.9 1.1M4.6 16.2l1.9-1.1M17.5 8.9l1.9-1.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 19V8m0 0L8 12m4-4l4 4M5 4h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 21v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 14c-4 0-7-2.6-7-6 0-3 2.4-5 5-5 .8 0 1.5.2 2 .5.5-.3 1.2-.5 2-.5 2.6 0 5 2 5 5 0 3.4-3 6-7 6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark"><svg><use href="#i-tree"/></svg></span>
+      <span class="brand-text">
+        <strong>人生樹</strong>
+        <small>記住每一段關係</small>
+      </span>
+    </div>
+    <div class="header-tools">
+      <label class="search">
+        <svg aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="global-search" type="search" placeholder="搜尋人物、標籤、備註…" autocomplete="off" aria-label="搜尋人物、標籤、備註">
+      </label>
+      <button class="icon-btn" id="btn-settings" type="button" aria-label="設定" title="設定">
+        <svg><use href="#i-gear"/></svg>
+      </button>
+      <button class="btn btn-primary" id="btn-add-person" type="button">
+        <svg aria-hidden="true"><use href="#i-plus"/></svg><span>新增人物</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="主要檢視">
+    <button class="tab is-active" data-view="tree" role="tab" aria-selected="true" aria-controls="view-tree" id="tab-tree">樹圖</button>
+    <button class="tab" data-view="people" role="tab" aria-selected="false" aria-controls="view-people" id="tab-people">人物</button>
+    <button class="tab" data-view="feed" role="tab" aria-selected="false" aria-controls="view-feed" id="tab-feed">互動</button>
+  </nav>
+
+  <main id="main">
+    <section id="view-tree" class="view is-active" role="tabpanel" aria-labelledby="tab-tree">
+      <div class="stats" id="stats" aria-live="polite"></div>
+      <div class="tree-layout">
+        <figure class="card tree-card">
+          <svg id="tree-svg" viewBox="0 0 700 540" role="img" aria-labelledby="tree-title tree-desc">
+            <title id="tree-title">人生樹狀圖</title>
+            <desc id="tree-desc">每位人物是一片葉子，顏色代表關係類型，虛線代表久未聯絡。</desc>
+          </svg>
+          <figcaption class="tree-hint" id="tree-hint">點選葉子查看人物，空白處點兩下可新增人物。</figcaption>
+        </figure>
+        <aside class="side">
+          <section class="card">
+            <header class="card-head">
+              <h2>該問候了</h2>
+              <span class="pill" id="nudge-count">0</span>
+            </header>
+            <ul class="mini-list" id="nudge-list"></ul>
+          </section>
+          <section class="card">
+            <header class="card-head">
+              <h2>即將生日</h2>
+            </header>
+            <ul class="mini-list" id="birthday-list"></ul>
+          </section>
+          <section class="card">
+            <header class="card-head"><h2>圖例</h2></header>
+            <ul class="legend" id="legend"></ul>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-people" class="view" role="tabpanel" aria-labelledby="tab-people" hidden>
+      <div class="toolbar">
+        <div class="chips" id="group-filter" role="group" aria-label="依關係篩選"></div>
+        <label class="select-wrap">
+          <span class="sr-only">排序方式</span>
+          <select id="people-sort">
+            <option value="recent">最近聯絡</option>
+            <option value="closeness">親近度</option>
+            <option value="name">姓名</option>
+          </select>
+        </label>
+      </div>
+      <div class="people-grid" id="people-grid"></div>
+      <p class="empty" id="people-empty" hidden>這裡還空著。按右上角「新增人物」，種下第一棵枝葉。</p>
+    </section>
+
+    <section id="view-feed" class="view" role="tabpanel" aria-labelledby="tab-feed" hidden>
+      <div class="toolbar">
+        <div class="chips" id="type-filter" role="group" aria-label="依互動類型篩選"></div>
+        <button class="btn btn-ghost" id="btn-add-interaction" type="button">
+          <svg aria-hidden="true"><use href="#i-plus"/></svg><span>記錄互動</span>
+        </button>
+      </div>
+      <div class="feed" id="feed"></div>
+      <p class="empty" id="feed-empty" hidden>還沒有互動紀錄。每一次見面、通話或訊息，都值得留下來。</p>
+    </section>
+  </main>
+
+  <div class="scrim" id="scrim" hidden></div>
+
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="drawer-name" role="dialog">
+    <header class="drawer-head">
+      <span class="avatar" id="drawer-avatar" aria-hidden="true"></span>
+      <div class="drawer-title">
+        <h2 id="drawer-name">人物</h2>
+        <p id="drawer-meta"></p>
+      </div>
+      <button class="icon-btn" id="drawer-close" type="button" aria-label="關閉">
+        <svg><use href="#i-close"/></svg>
+      </button>
+    </header>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <dialog class="modal" id="person-dialog">
+    <form id="person-form" method="dialog" novalidate>
+      <header class="modal-head">
+        <h2 id="person-dialog-title">新增人物</h2>
+        <button class="icon-btn" type="button" data-close aria-label="關閉">
+          <svg><use href="#i-close"/></svg>
+        </button>
+      </header>
+      <div class="modal-body">
+        <input type="hidden" name="id">
+        <label class="field">
+          <span>姓名 <b aria-hidden="true">*</b></span>
+          <input name="name" type="text" required maxlength="40" placeholder="例如：林小明" autocomplete="off">
+          <em class="error" data-error="name" hidden>請填寫姓名</em>
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>關係</span>
+            <select name="group" id="person-group"></select>
+          </label>
+          <label class="field">
+            <span>生日（可不填）</span>
+            <input name="birthday" type="date">
+          </label>
+        </div>
+        <label class="field">
+          <span>親近度 <output id="closeness-out">3</output></span>
+          <input name="closeness" type="range" min="1" max="5" step="1" value="3" id="closeness-range">
+        </label>
+        <label class="field">
+          <span>標籤（用逗號分隔）</span>
+          <input name="tags" type="text" placeholder="例如：大學、登山、台北" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>備註</span>
+          <textarea name="note" rows="3" maxlength="500" placeholder="想記住的事：共同回憶、近況、送禮靈感…"></textarea>
+        </label>
+      </div>
+      <footer class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-close>取消</button>
+        <button class="btn btn-primary" type="submit">儲存</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="interaction-dialog">
+    <form id="interaction-form" method="dialog" novalidate>
+      <header class="modal-head">
+        <h2 id="interaction-dialog-title">記錄互動</h2>
+        <button class="icon-btn" type="button" data-close aria-label="關閉">
+          <svg><use href="#i-close"/></svg>
+        </button>
+      </header>
+      <div class="modal-body">
+        <input type="hidden" name="id">
+        <label class="field">
+          <span>對象 <b aria-hidden="true">*</b></span>
+          <select name="personId" id="interaction-person" required></select>
+          <em class="error" data-error="personId" hidden>請選擇對象</em>
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>日期</span>
+            <input name="date" type="date" required>
+          </label>
+          <label class="field">
+            <span>類型</span>
+            <select name="type" id="interaction-type"></select>
+          </label>
+        </div>
+        <label class="field">
+          <span>內容</span>
+          <textarea name="note" rows="3" maxlength="500" placeholder="聊了什麼？去了哪裡？"></textarea>
+        </label>
+      </div>
+      <footer class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-close>取消</button>
+        <button class="btn btn-primary" type="submit">儲存</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="settings-dialog">
+    <form id="settings-form" method="dialog">
+      <header class="modal-head">
+        <h2>設定與資料</h2>
+        <button class="icon-btn" type="button" data-close aria-label="關閉">
+          <svg><use href="#i-close"/></svg>
+        </button>
+      </header>
+      <div class="modal-body">
+        <label class="field">
+          <span>多久沒聯絡就提醒（天）</span>
+          <input name="quietDays" type="number" min="7" max="365" step="1">
+        </label>
+        <p class="hint">資料只存在這個瀏覽器的 localStorage，不會上傳到任何伺服器。</p>
+        <div class="data-actions">
+          <button class="btn btn-ghost" type="button" id="btn-export">
+            <svg aria-hidden="true"><use href="#i-download"/></svg><span>匯出 JSON</span>
+          </button>
+          <button class="btn btn-ghost" type="button" id="btn-import">
+            <svg aria-hidden="true"><use href="#i-upload"/></svg><span>匯入 JSON</span>
+          </button>
+          <button class="btn btn-ghost" type="button" id="btn-demo">載入範例資料</button>
+          <button class="btn btn-danger" type="button" id="btn-reset">清空所有資料</button>
+          <input type="file" id="import-file" accept="application/json,.json" hidden>
+        </div>
+        <p class="hint" id="storage-info"></p>
+      </div>
+      <footer class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-close>取消</button>
+        <button class="btn btn-primary" type="submit">儲存</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/store.js"></script>
+  <script src="js/tree.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
