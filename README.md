@@ -1,131 +1,66 @@
-# 人生樹 · Tree of Life v2
+# 人生樹 · Tree of Life v3
 
-用一棵樹記住每一段關係。每位朋友、家人或同事都是樹上的一片葉子，顏色代表關係、大小代表親近度，虛線則提醒你：該問候了。
-
-這是「人生樹」的第二版，從零重寫：純前端、零依賴、離線可用，所有資料留在自己的裝置。
-
-![樹圖畫面](docs/screenshot-tree.png)
+用一棵樹記住每一段關係。帳號登入後，人物與互動資料會先存到本機，再同步到該帳號專屬的 Supabase 快照；不同使用者資料以 RLS 隔離。
 
 ## 功能
 
-**樹圖**
-- 依關係分組長出枝條，葉子沿樹冠排列，枝條使用該組的顏色
-- 葉片大小對應親近度（1–5），虛線圈代表超過提醒天數未聯絡
-- 點葉子開啟人物詳情；在空白處點兩下可快速新增人物
+- Email／密碼登入、建立帳號、忘記密碼、既有 Session 繼續登入及登出。
+- 登入前不讀取或顯示人物資料；每個帳號使用獨立的本機儲存空間。
+- 樹圖、人物卡片、搜尋篩選、生日與久未聯絡提醒。
+- 人物資料：姓名、關係、平常稱呼、照片、生日、家鄉、工作、最大興趣、休假喜好、喜歡的食物、最近迷上的事、最想去的地方、目前最想完成的事，以及標籤、親近度與備註。
+- 照片在瀏覽器端縮小壓縮後，隨 JSONB 快照同步；點擊頭像可放大，點背景關閉。
+- 互動紀錄包含人物、日期、類型、主題與內容；可編輯或刪除。
+- 將聊天文字貼入互動表單，可重複執行本機規則式辨識。結果先顯示舊值與建議新值，使用者勾選、編輯後再套用；有舊值時去重追加，不會直接覆蓋。聊天文字不會送給 AI 或其他服務。
+- JSON 備份匯出、按 ID 合併匯入。設定頁提供立即同步；同步失敗會保留本機變更、表單及實際錯誤訊息供重試。
+- PWA 可加入 iPhone／Android 主畫面。登入與雲端同步需要網路；Service Worker 只快取同網域靜態檔案，不快取 Supabase API 回應。
 
-**人物**
-- 姓名、關係、親近度、生日、標籤、備註
-- 卡片顯示上次聯絡時間、生日倒數與「待問候」標記
-- 可依關係篩選、依最近聯絡／親近度／姓名排序
+## Supabase 初始化（由專案管理者執行）
 
-**互動紀錄**
-- 記錄見面、通話、訊息、聚餐、送禮等互動與內容
-- 依月份分組的時間軸，可編輯或刪除單筆紀錄
+1. 在 Supabase Dashboard 開啟 **SQL Editor**，貼上儲存庫中的 `supabase-schema.sql` 並執行。腳本可重複執行，建立 `public.renshu_snapshots`（`user_id` 主鍵、`payload` JSONB）、啟用 RLS，並只授權登入使用者存取自己的資料列。
+2. 前往 **Authentication → Providers → Email**，啟用 Email／密碼登入。若啟用 Email 確認，註冊後需完成 Supabase 寄出的確認信；若遇到寄信限流，管理者可在 **Authentication → Users** 為已獲授權的本人建立帳號並勾選已確認。密碼請由本人在登入頁設定／輸入，不要透過聊天分享密碼或驗證碼。
+3. 前往 **Authentication → URL Configuration**，將 Site URL 設為正式網址：`https://oaolin.github.io/Tree-of-Life-v2/`，並將相同網址加入 Redirect URLs（保留結尾斜線）。若網站網址改變，兩處都要更新。
+4. `config.js` 使用原專案既有的 Supabase Project URL 與公開 publishable／anon 前端憑證。公開前端只能放 publishable／anon 憑證；絕不可加入 `service_role` 或 Secret key。不要把密碼或驗證碼寫入程式碼或 Git。
+5. 在上述 Pages 網址開啟人生樹，建立／登入帳號。若畫面回報資料表或權限錯誤，確認第 1 步 SQL 已成功套用，再按「立即同步」。
 
-**提醒**
-- 首頁列出「該問候了」（超過設定天數未聯絡）與「即將生日」（60 天內）
-- 提醒天數可在設定中調整（7–365 天）
+> 此靜態 GitHub Pages 網站不包含管理員後端；管理員新增帳號時請只為本人或明確授權的使用者建立。Supabase RLS 是資料隔離的最後一道防線，請勿關閉。
 
-**資料**
-- 自動存入瀏覽器 `localStorage`，重新整理不會遺失
-- 可匯出／匯入 JSON 備份；匯入採合併模式，不會覆蓋既有資料
-- 內建範例資料，第一次開啟可一鍵體驗
+## 跨裝置驗收
 
-**其他**
-- PWA：可安裝到手機主畫面，離線仍可開啟
-- 響應式版面，桌面與手機皆有專屬調整
-- 全鍵盤可操作（葉子可 Tab 聚焦、Enter 開啟），尊重 `prefers-reduced-motion`
+1. 裝置 A 登入帳號甲，新增一位人物及一筆互動，等待儲存完成。
+2. 裝置 B（或另一個瀏覽器無痕視窗）以同一帳號甲登入，應能讀到剛新增資料；編輯一個欄位並同步後，回到 A 按「立即同步」應看到更新。
+3. 以不同帳號乙登入，不應看到甲的資料；在 Supabase SQL Editor 檢查資料列時，只有管理者可查全表，瀏覽器端依 RLS 僅能存取自己的 `user_id`。
+4. 暫時離線或在 Supabase 未設定完成時新增資料：表單應留在畫面並顯示同步錯誤，本機資料仍保留；恢復網路／修正 SQL 後，在設定按「立即同步」。
 
-![人物頁面](docs/screenshot-people.png)
-
-## 快速開始
-
-不需要建置流程，任何靜態伺服器都能執行：
+## 本機開發與部署
 
 ```bash
-git clone <this-repo>
+git clone https://github.com/oaolin/Tree-of-Life-v2.git
 cd Tree-of-Life-v2
 python3 -m http.server 8000
 # 開啟 http://localhost:8000
 ```
 
-> 直接雙擊 `index.html` 也能用，但 `file://` 下無法註冊 Service Worker，離線功能不會生效。
-
-## 部署到 GitHub Pages
-
-1. 進入儲存庫的 **Settings → Pages**
-2. Source 選擇 **Deploy from a branch**，分支選 `main`、資料夾選 `/ (root)`
-3. 儲存後約一分鐘即可在 `https://<帳號>.github.io/Tree-of-Life-v2/` 開啟
-
-由於檔案使用相對路徑，放在專案子路徑下也能正常運作。
+GitHub Pages 的部署來源為 `main` 分支根目錄。專案使用相對路徑，可部署在 GitHub Pages 子路徑。更新應用程式資產時請同步遞增 `sw.js` 的 cache 名稱。
 
 ## 專案結構
 
-```
-.
-├── index.html              # 頁面骨架與三個檢視
-├── css/styles.css          # 設計語彙、版面、響應式
-├── js/store.js             # 資料層：儲存、CRUD、統計、匯入匯出
-├── js/tree.js              # 樹冠佈局的 SVG 繪製
-├── js/app.js               # 介面邏輯、事件、對話框
-├── sw.js                   # 離線快取（stale-while-revalidate）
-├── manifest.webmanifest    # PWA 設定
-├── assets/                 # 圖示（SVG 與 192/512 PNG）
-└── tools/                  # 圖示產生與瀏覽器冒煙測試
-```
+- `index.html`：登入門禁及 App 頁面與表單
+- `css/styles.css`：桌面／手機響應式介面
+- `js/store.js`：帳號隔離、本機 CRUD、資料模型、時間戳及合併
+- `js/sync.js`：Supabase Auth client 與每帳號快照讀寫
+- `js/analysis.js`：瀏覽器端規則式聊天文字辨識
+- `js/tree.js`、`js/app.js`：樹圖、檢視與介面流程
+- `config.js`：Supabase 公開前端設定（不放任何 Secret key）
+- `supabase-schema.sql`：資料表、RLS 政策與權限腳本
+- `sw.js`、`manifest.webmanifest`：PWA 快取與安裝設定
 
-## 資料模型
+## 資料模型與隱私
 
-```jsonc
-{
-  "version": 2,
-  "people": [
-    {
-      "id": "p_xxx",
-      "name": "林雅婷",
-      "group": "family",          // family | friend | work | school | other
-      "closeness": 5,             // 1–5
-      "birthday": "1968-03-14",   // 可空白
-      "tags": ["媽媽", "台中"],
-      "note": "每週日固定通話。",
-      "createdAt": "2026-01-02"
-    }
-  ],
-  "interactions": [
-    {
-      "id": "i_xxx",
-      "personId": "p_xxx",
-      "date": "2026-12-12",
-      "type": "通話",             // 見面 | 通話 | 訊息 | 聚餐 | 送禮 | 其他
-      "note": "聊了半小時。"
-    }
-  ],
-  "settings": { "quietDays": 45 }
-}
-```
+每位使用者在 `renshu_snapshots` 只有一列，JSONB payload 包含人物、互動、設定及刪除 tombstones。人物／互動使用 `updatedAt` 按 ID 合併；刪除 tombstone 會傳到其他裝置，避免刪除項目被舊快照復活。登入前不呼叫本機資料層的讀取，也不渲染任何人物資料。首次登入時，既有舊版 `life-tree.v2` 本機資料僅遷移至第一個登入帳號的私有空間。
 
-## 測試
+聊天分析只在本機執行簡單文字規則，並非 AI 摘要或語音轉錄；請先取得分享聊天文字的同意。Supabase 前端金鑰不是管理員金鑰；不得把 AI、service-role 或任何私密金鑰放在瀏覽器端。
 
-`tools/smoke_test.py` 會用 Chromium 實際跑一遍主要流程（載入範例、開抽屜、搜尋、新增人物、記錄互動、手機版），並在 `tools/shots/` 輸出截圖：
 
-```bash
-python3 tools/make_icons.py     # 重新產生 PWA 圖示
-python3 tools/smoke_test.py     # 需要先啟動本機伺服器
-```
+## 自動化冒煙測試
 
-## 隱私
-
-- 沒有後端、沒有分析追蹤，所有資料只存在使用者的瀏覽器
-- 匯出的 JSON 備份由使用者自行保管
-- 清除瀏覽器資料會一併清除紀錄，建議定期匯出
-
-## 後續想法
-
-- 跨裝置同步（例如以 Supabase 搭配 Row Level Security，只允許本人讀寫）
-- 農曆生日與週年提醒
-- 由對話內容輔助整理互動紀錄（需伺服器端處理，金鑰不可放進前端）
-- 匯出成可列印的年度回顧
-
-## 授權
-
-目前未指定授權條款。若需開源，可自行加入 MIT 或 Apache-2.0。
+安裝 Python Playwright 與 Chromium 後執行 `python3 tools/auth_sync_test.py`（舊入口 `python3 tools/smoke_test.py` 也會呼叫同一套）。測試使用 mock Supabase，驗證登入門禁、本機先存／同步失敗時表單保留、重試不重複新增、聊天建議及第二瀏覽器讀取快照；它不會驗證真實 Supabase 專案的帳號、RLS 或 Email 設定，仍須依前述跨裝置驗收步驟人工測試。

@@ -1,7 +1,7 @@
 {
   "name": "人生樹：記住每一段關係",
   "short_name": "人生樹",
-  "description": "用一棵樹記錄人際關係、互動與生日提醒，資料留在自己的裝置。",
+  "description": "用一棵樹記錄人際關係、互動與生日提醒，登入後可跨裝置同步。",
   "lang": "zh-Hant",
   "start_url": "./index.html",
   "scope": "./",

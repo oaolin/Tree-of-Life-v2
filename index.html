@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2f5d46">
-  <meta name="description" content="人生樹：用一棵樹記住每一段關係，追蹤互動、生日與久未聯絡的朋友。離線可用、資料留在自己的裝置。">
+  <meta name="description" content="人生樹：用一棵樹記住每一段關係，追蹤互動與生日提醒。Email 登入後同步自己的資料。">
   <title>人生樹 · 記住每一段關係</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -13,6 +13,25 @@
 </head>
 <body>
   <a class="skip-link" href="#main">跳至主要內容</a>
+
+  <section id="auth-gate" class="auth-gate" aria-labelledby="auth-title">
+    <div class="auth-card">
+      <span class="brand-mark auth-mark"><svg><use href="#i-tree"/></svg></span>
+      <h1 id="auth-title">人生樹</h1>
+      <p class="auth-subtitle">登入後，在自己的裝置間安全同步人際記憶。</p>
+      <div id="session-resume" hidden><p id="session-label" class="hint"></p><button class="btn btn-primary auth-submit" id="btn-resume-session" type="button">繼續登入並讀取資料</button></div>
+      <form id="auth-form" novalidate>
+        <label class="field"><span>Email</span><input name="email" type="email" required autocomplete="username" placeholder="name@example.com"></label>
+        <label class="field"><span>密碼</span><input name="password" type="password" required minlength="6" autocomplete="current-password" placeholder="至少 6 個字元"></label>
+        <p class="auth-error" id="auth-error" role="alert" hidden></p>
+        <button class="btn btn-primary auth-submit" id="btn-auth-submit" type="submit">登入</button>
+        <div class="auth-links"><button type="button" id="btn-toggle-signup">建立新帳號</button><button type="button" id="btn-forgot-password">忘記密碼</button></div>
+      </form>
+      <p class="auth-privacy">每個帳號只能讀寫自己的資料。請勿與他人共用帳號。</p>
+    </div>
+  </section>
+
+  <div id="app-shell" hidden>
 
   <svg class="sprite" aria-hidden="true" focusable="false">
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
@@ -42,6 +61,7 @@
       <button class="icon-btn" id="btn-settings" type="button" aria-label="設定" title="設定">
         <svg><use href="#i-gear"/></svg>
       </button>
+      <button class="btn btn-ghost account-button" id="btn-account" type="button" title="帳號與登出"><span id="account-email"></span></button>
       <button class="btn btn-primary" id="btn-add-person" type="button">
         <svg aria-hidden="true"><use href="#i-plus"/></svg><span>新增人物</span>
       </button>
@@ -146,6 +166,8 @@
           <input name="name" type="text" required maxlength="40" placeholder="例如：林小明" autocomplete="off">
           <em class="error" data-error="name" hidden>請填寫姓名</em>
         </label>
+        <div class="field-row"><label class="field"><span>平常稱呼</span><input name="preferredName" type="text" maxlength="40"></label><label class="field photo-field"><span>人物照片</span><input name="photo" type="file" accept="image/*"><small>照片會壓縮後再同步</small></label></div>
+        <div class="photo-preview-wrap" id="person-photo-preview-wrap" hidden><img id="person-photo-preview" alt="人物照片預覽"><button type="button" id="btn-remove-photo" class="btn btn-ghost">移除照片</button></div>
         <div class="field-row">
           <label class="field">
             <span>關係</span>
@@ -164,10 +186,16 @@
           <span>標籤（用逗號分隔）</span>
           <input name="tags" type="text" placeholder="例如：大學、登山、台北" autocomplete="off">
         </label>
+        <div class="field-row"><label class="field"><span>家鄉／哪裡人</span><input name="hometown" type="text" maxlength="120"></label><label class="field"><span>目前工作</span><input name="occupation" type="text" maxlength="160"></label></div>
+        <label class="field"><span>最大興趣</span><input name="biggestInterest" type="text" maxlength="160"></label>
+        <div class="field-row"><label class="field"><span>休假最喜歡做什麼</span><input name="favoriteDayOff" type="text" maxlength="160"></label><label class="field"><span>最喜歡吃什麼</span><input name="favoriteFood" type="text" maxlength="160"></label></div>
+        <div class="field-row"><label class="field"><span>最近很迷的東西</span><input name="currentObsession" type="text" maxlength="160"></label><label class="field"><span>最想去的地方</span><input name="dreamDestination" type="text" maxlength="160"></label></div>
+        <label class="field"><span>現在最想完成的一件事</span><input name="currentGoal" type="text" maxlength="200"></label>
         <label class="field">
           <span>備註</span>
           <textarea name="note" rows="3" maxlength="500" placeholder="想記住的事：共同回憶、近況、送禮靈感…"></textarea>
         </label>
+        <p class="form-sync-status" id="person-sync-status" role="status" aria-live="polite"></p>
       </div>
       <footer class="modal-foot">
         <button class="btn btn-ghost" type="button" data-close>取消</button>
@@ -201,10 +229,15 @@
             <select name="type" id="interaction-type"></select>
           </label>
         </div>
+        <label class="field"><span>主題（選填）</span><input name="topic" type="text" maxlength="120" placeholder="例如：近況、旅行計畫"></label>
         <label class="field">
           <span>內容</span>
           <textarea name="note" rows="3" maxlength="500" placeholder="聊了什麼？去了哪裡？"></textarea>
         </label>
+        <p class="form-sync-status" id="interaction-sync-status" role="status" aria-live="polite"></p>
+        <label class="field"><span>聊天分析文字（可選）</span><textarea name="transcript" id="interaction-transcript" rows="4" maxlength="12000" placeholder="貼上聊天內容；分析只在本機進行，不會自動擷取通話。"></textarea></label>
+        <button class="btn btn-ghost" id="btn-analyze-chat" type="button">分析聊天內容</button>
+        <section class="analysis-proposals" id="analysis-proposals" hidden aria-live="polite"></section>
       </div>
       <footer class="modal-foot">
         <button class="btn btn-ghost" type="button" data-close>取消</button>
@@ -226,7 +259,10 @@
           <span>多久沒聯絡就提醒（天）</span>
           <input name="quietDays" type="number" min="7" max="365" step="1">
         </label>
-        <p class="hint">資料只存在這個瀏覽器的 localStorage，不會上傳到任何伺服器。</p>
+        <p class="hint">資料先儲存於此裝置，再同步至登入帳號的 Supabase 專屬資料列。</p>
+        <p class="hint">登入帳號：<strong id="settings-account"></strong></p>
+        <p class="form-sync-status" id="sync-status" role="status" aria-live="polite"></p>
+        <div class="data-actions"><button class="btn btn-ghost" type="button" id="btn-sync-now">立即同步</button><button class="btn btn-ghost" type="button" id="btn-logout">登出</button></div>
         <div class="data-actions">
           <button class="btn btn-ghost" type="button" id="btn-export">
             <svg aria-hidden="true"><use href="#i-download"/></svg><span>匯出 JSON</span>
@@ -248,8 +284,14 @@
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog class="photo-lightbox" id="photo-lightbox" aria-label="人物照片"><img id="photo-lightbox-image" alt="人物照片"></dialog>
+  </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/analysis.js"></script>
   <script src="js/tree.js"></script>
   <script src="js/app.js"></script>
 </body>
