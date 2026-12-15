@@ -1,7 +1,7 @@
 /* 人生樹 v3 — 離線快取
    策略：安裝時預先快取核心檔案；請求時先回快取、背景更新（stale-while-revalidate）。 */
 
-const CACHE = 'life-tree-v3.0.2';
+const CACHE = 'life-tree-v3.1.0';
 const CORE = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const CORE = [
   './js/store.js',
   './js/sync.js',
   './js/analysis.js',
+  './js/beauty.js',
   './js/tree.js',
   './js/app.js',
   './config.js',

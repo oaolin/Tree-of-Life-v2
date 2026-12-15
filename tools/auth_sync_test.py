@@ -5,6 +5,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import base64
 import pathlib
 import shutil
 import threading
@@ -76,6 +77,89 @@ def main():
             assert page.locator("#analysis-proposals .proposal").count() >= 2
             page.locator("#interaction-dialog button[data-close]").first.click()
 
+            # 個人美容管理：膚況快照、肌膚問題、產品、療程與照片同步。
+            page.click("[data-view=beauty]")
+            page.wait_for_selector("#beauty-root .beauty-hero")
+            page.click("#beauty-root [data-beauty-page=profile]")
+            page.select_option("#beauty-root form[data-beauty-form=profile] select[name=skinType]", label="敏感性")
+            page.select_option("#beauty-root form[data-beauty-form=profile] select[name=condition]", label="泛紅")
+            page.fill("#beauty-root form[data-beauty-form=profile] textarea[name=notes]", "換季時容易泛紅")
+            page.click("#beauty-root form[data-beauty-form=profile] button[type=submit]")
+            page.wait_for_function("window.__mockRemote['user-alpha'].beauty.skinHistory.length===1")
+            assert page.evaluate("window.__mockRemote['user-alpha'].beauty.profile.skinType") == "敏感性"
+
+            page.click("#beauty-root [data-beauty-page=issues]")
+            page.click("#beauty-root [data-beauty-act=add][data-collection=issues]")
+            page.select_option("#beauty-dialog select[name=problem]", label="痘痘")
+            page.select_option("#beauty-dialog select[name=severity]", label="中等")
+            page.select_option("#beauty-dialog select[name=progress]", label="改善中")
+            page.fill("#beauty-dialog textarea[name=notes]", "下巴偶爾出現")
+            page.click("#beauty-dialog button[type=submit]")
+            page.wait_for_function("window.__mockRemote['user-alpha'].beauty.issues.length===1")
+            page.click("#beauty-root [data-beauty-act=edit][data-collection=issues]")
+            page.select_option("#beauty-dialog select[name=progress]", label="已改善")
+            page.click("#beauty-dialog button[type=submit]")
+            page.wait_for_function("window.__mockRemote['user-alpha'].beauty.issues[0].progress==='已改善'")
+
+            # 同步失敗時保留美容表單；重試更新同一筆，不重複新增。
+            page.evaluate("window.__mockFail=true")
+            page.click("#beauty-root [data-beauty-act=add][data-collection=issues]")
+            page.select_option("#beauty-dialog select[name=problem]", label="乾燥、脫皮")
+            page.select_option("#beauty-dialog select[name=severity]", label="輕微")
+            page.click("#beauty-dialog button[type=submit]")
+            page.wait_for_function("document.querySelector('#beauty-dialog [data-form-status]').textContent.includes('simulated network unavailable')")
+            assert page.locator("#beauty-dialog").evaluate("e=>e.open")
+            page.evaluate("window.__mockFail=false")
+            page.click("#beauty-dialog button[type=submit]")
+            page.wait_for_function("!document.querySelector('#beauty-dialog') || !document.querySelector('#beauty-dialog').open")
+            assert page.evaluate("window.__mockRemote['user-alpha'].beauty.issues.filter(x=>x.problem==='乾燥、脫皮').length") == 1
+            remove_id = page.evaluate("window.__mockRemote['user-alpha'].beauty.issues.find(x=>x.problem==='乾燥、脫皮').id")
+            page.once("dialog", lambda dialog: dialog.accept())
+            page.locator(f"#beauty-root [data-beauty-act=delete][data-collection=issues][data-id='{remove_id}']").click()
+            page.wait_for_function("window.__mockRemote['user-alpha'].beauty.issues.length===1")
+            assert page.evaluate("window.__mockRemote['user-alpha'].tombstones.some(x=>x.kind==='beauty_issue')")
+
+            page.click("#beauty-root [data-beauty-page=products]")
+            page.click("#beauty-root [data-beauty-act=add][data-collection=products]")
+            page.select_option("#beauty-dialog select[name=category]", label="精華液")
+            page.fill("#beauty-dialog input[name=brand]", "測試品牌")
+            page.fill("#beauty-dialog input[name=name]", "保濕精華")
+            page.fill("#beauty-dialog input[name=purpose]", "保濕修護")
+            page.fill("#beauty-dialog input[name=frequency]", "每日晚上")
+            page.click("#beauty-dialog button[type=submit]")
+            page.wait_for_function("window.__mockRemote['user-alpha'].beauty.products.length===1")
+
+            page.click("#beauty-root [data-beauty-page=treatments]")
+            page.click("#beauty-root [data-beauty-act=add][data-collection=treatments]")
+            page.select_option("#beauty-dialog select[name=category]", label="保濕護理")
+            page.fill("#beauty-dialog input[name=name]", "保濕護理測試")
+            page.fill("#beauty-dialog input[name=clinic]", "測試美容室")
+            page.fill("#beauty-dialog input[name=cost]", "1500")
+            page.click("#beauty-dialog button[type=submit]")
+            page.wait_for_function("window.__mockRemote['user-alpha'].beauty.treatments.length===1")
+
+            png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pWQAAAAASUVORK5CYII=")
+            for date, angle in [("2025-12-01", "front"), ("2026-12-01", "left")]:
+                page.click("#beauty-root [data-beauty-page=photos]")
+                page.click("#beauty-root [data-beauty-act=add][data-collection=photos]")
+                page.fill("#beauty-dialog input[name=date]", date)
+                page.select_option("#beauty-dialog select[name=angle]", angle)
+                page.locator("#beauty-dialog input[data-image-field=photoDataUrl]").set_input_files({"name":"skin.png","mimeType":"image/png","buffer":png})
+                page.wait_for_function("!document.querySelector('#beauty-dialog [data-preview-wrap=photoDataUrl]').hidden")
+                page.fill("#beauty-dialog input[name=conditions]", "自然光、固定距離")
+                page.click("#beauty-dialog button[type=submit]")
+                page.wait_for_function(f"window.__mockRemote['user-alpha'].beauty.photos.length==={1 if angle == 'front' else 2}")
+            page.wait_for_selector("#beauty-root .beauty-compare")
+            page.select_option("#beauty-compare-a", label="2026/12/01 · 左側")
+            page.select_option("#beauty-compare-b", label="2025/12/01 · 正面")
+            page.click("#beauty-root [data-beauty-act=compare]")
+            assert page.locator("#beauty-root .beauty-compare-grid figure").count() == 2
+            page.click("#beauty-root [data-beauty-page=history]")
+            assert page.locator("#beauty-root .beauty-timeline-item").count() >= 6
+            page.set_viewport_size({"width": 390, "height": 844})
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+            page.screenshot(path="/tmp/life-tree-beauty-mobile.png", full_page=True)
+
             # 另一個瀏覽器（全新 localStorage）以同帳號讀取 mock 雲端快照。
             remote = page.evaluate("JSON.stringify(window.__mockRemote)")
             c2 = browser.new_context(service_workers="block")
@@ -90,8 +174,11 @@ def main():
             p2.click("[data-view=people]")
             p2.wait_for_selector(".person-card")
             assert p2.locator(".person-card", has_text="同步失敗測試").count() == 1
+            p2.click("[data-view=beauty]")
+            assert p2.evaluate("window.LT.getBeauty().photos.length") == 2
+            assert p2.evaluate("window.LT.getBeauty().profile.skinType") == "敏感性"
             assert p2.evaluate("Object.keys(localStorage).some(k=>k==='life-tree.v2:user-alpha')")
-            print("PASS: auth gate, local-first failure retention, retry without duplicate, analysis proposals, second-browser snapshot read")
+            print("PASS: auth gate, local-first failure retention, retry without duplicate, analysis proposals, beauty CRUD/photos/compare/history/mobile layout, second-browser snapshot read")
             c1.close(); c2.close(); browser.close()
     finally:
         server.shutdown(); server.server_close()

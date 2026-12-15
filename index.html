@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2f5d46">
-  <meta name="description" content="人生樹：用一棵樹記住每一段關係，追蹤互動與生日提醒。Email 登入後同步自己的資料。">
+  <meta name="description" content="人生樹：記住每一段關係，也管理個人膚況、保養品、療程與肌膚照片。登入後同步自己的私有資料。">
   <title>人生樹 · 記住每一段關係</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -72,6 +72,7 @@
     <button class="tab is-active" data-view="tree" role="tab" aria-selected="true" aria-controls="view-tree" id="tab-tree">樹圖</button>
     <button class="tab" data-view="people" role="tab" aria-selected="false" aria-controls="view-people" id="tab-people">人物</button>
     <button class="tab" data-view="feed" role="tab" aria-selected="false" aria-controls="view-feed" id="tab-feed">互動</button>
+    <button class="tab" data-view="beauty" role="tab" aria-selected="false" aria-controls="view-beauty" id="tab-beauty">肌膚管理</button>
   </nav>
 
   <main id="main">
@@ -132,6 +133,10 @@
       </div>
       <div class="feed" id="feed"></div>
       <p class="empty" id="feed-empty" hidden>還沒有互動紀錄。每一次見面、通話或訊息，都值得留下來。</p>
+    </section>
+
+    <section id="view-beauty" class="view" role="tabpanel" aria-labelledby="tab-beauty" hidden>
+      <div id="beauty-root"></div>
     </section>
   </main>
 
@@ -292,6 +297,7 @@
   <script src="js/store.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/analysis.js"></script>
+  <script src="js/beauty.js"></script>
   <script src="js/tree.js"></script>
   <script src="js/app.js"></script>
 </body>
