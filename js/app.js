@@ -1,6 +1,6 @@
 /* 人生樹 v3 — 登入後初始化介面；任何資料變更先落地，再 await 雲端同步。 */
 (function(){'use strict';
-  var APP_VERSION='V1.1';
+  var APP_VERSION='V1.2';
   var $=function(s,r){return(r||document).querySelector(s);}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
   var ui={view:'tree',feedSection:'interactions',search:'',groupFilter:'all',sort:'recent',typeFilter:'all',drawerId:null,lastFocus:null},toastTimer=null,authClient=null,pendingSession=null,signupMode=false,recoveryMode=false,ready=false,photoRemoved=false;
   function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}

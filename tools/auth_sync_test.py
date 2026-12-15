@@ -283,7 +283,7 @@ def main():
             # 完整 JSON 備份可下載並在另一個乾淨帳號匯入；無效檔案不得改動資料。
             page.click("#drawer-close")
             page.click("#btn-settings")
-            assert page.locator("#app-version").inner_text() == "V1.1"
+            assert page.locator("#app-version").inner_text() == "V1.2"
             with page.expect_download() as download_info:
                 page.click("#btn-export")
             backup = download_info.value.path().read_text(encoding="utf-8")
@@ -314,13 +314,16 @@ def main():
             assert p3.evaluate("window.LT.getState().people[0].beauty.products[0].name") == "人物專屬精華"
             assert p3.evaluate("window.LT.getState().beauty.profile.skinType") == "敏感性"
             # 刪除人物後，從刪除前匯出的完整備份匯入，應還原備份中存在的資料。
-            p3.evaluate("window.LT.removePerson(window.LT.getState().people[0].id)")
+            p3.evaluate("async()=>{window.LT.removePerson(window.LT.getState().people[0].id);await window.Sync.saveAndSync()}")
             assert p3.evaluate("window.LT.getState().people.length") == 0
-            p3.evaluate("b=>window.LT.importJSON(b)", backup)
+            assert p3.evaluate("window.__mockRemote['user-alpha'].people.length") == 0
+            p3.locator("#import-file").set_input_files({"name":"life-tree-backup.json","mimeType":"application/json","buffer":backup.encode('utf-8')})
+            p3.wait_for_function("document.querySelector('#sync-status').textContent.includes('JSON 備份合併匯入並同步完成')")
             assert p3.evaluate("window.LT.getState().people.length") == 1
             assert p3.evaluate("window.LT.getState().interactions.length") >= 1
             assert p3.evaluate("window.LT.getState().people[0].healthHistory.length") == 2
             assert p3.evaluate("window.LT.getState().people[0].beauty.products[0].name") == "人物專屬精華"
+            assert p3.evaluate("window.__mockRemote['user-alpha'].people.length") == 1
             c3.close()
 
             # 另一個瀏覽器（全新 localStorage）以同帳號讀取 mock 雲端快照。
