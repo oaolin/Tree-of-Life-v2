@@ -230,21 +230,33 @@ def main():
             page.screenshot(path="/tmp/life-tree-beauty-mobile.png", full_page=True)
 
             # 人物報告包含此人物各模組，不得匯入登入者本人私人美容檔案。
-            page.set_viewport_size({"width": 1280, "height": 900})
             page.click("[data-view=people]")
             page.locator(".person-card", has_text="同步失敗測試").click()
             assert page.locator('#drawer [data-act="export-pdf"]').count() == 1
-            with page.expect_popup() as popup_info:
-                page.click('#drawer [data-act="export-pdf"]')
-            report = popup_info.value
-            report.wait_for_load_state("domcontentloaded")
-            report_text = report.locator("body").inner_text()
-            assert report.pdf(path="/tmp/life-tree-person-report.pdf", format="A4", print_background=True).startswith(b"%PDF-")
+            action_order = page.locator("#drawer .drawer-actions button").evaluate_all("els=>els.map(e=>e.dataset.act)")
+            assert action_order.index("edit") < action_order.index("export-pdf") < action_order.index("delete")
+            page.click('#drawer [data-act="export-pdf"]')
+            assert page.locator("#person-report-dialog").is_visible()
+            page.wait_for_function("document.querySelector('#person-report-frame').contentDocument.body.innerText.includes('人物個人報告')")
+            report_frame = page.frame_locator("#person-report-frame")
+            report_text = report_frame.locator("body").inner_text()
+            report_html = page.locator("#person-report-frame").evaluate("f=>'<!doctype html>'+f.contentDocument.documentElement.outerHTML")
+            pdf_page = page.context.new_page()
+            pdf_page.set_content(report_html)
+            assert pdf_page.pdf(path="/tmp/life-tree-person-report.pdf", format="A4", print_background=True).startswith(b"%PDF-")
+            pdf_page.close()
             for expected in ["人物個人報告", "同步失敗測試", "37 歲", "油性", "人物專屬品牌", "人物專屬精華", "體齡更新", "美容更新"]:
                 assert expected in report_text, expected
             assert "敏感性" not in report_text  # 登入者本人私人膚質資料不可混入人物報告。
             assert "測試品牌" not in report_text  # 登入者本人私人產品不可混入人物報告。
             assert "保濕護理測試" not in report_text  # 登入者本人私人療程不可混入人物報告。
+            assert page.locator("#person-report-frame").evaluate("f=>f.contentDocument.documentElement.scrollWidth<=f.clientWidth+1")
+            page.locator("#person-report-frame").evaluate("f=>{f.contentWindow.__printCalled=false;f.contentWindow.print=()=>{f.contentWindow.__printCalled=true}}")
+            page.frame_locator("#person-report-frame").get_by_role("button", name="列印／另存為 PDF").click()
+            assert page.locator("#person-report-frame").evaluate("f=>f.contentWindow.__printCalled")
+            page.click("#person-report-back")
+            assert page.locator("#person-report-dialog").is_hidden()
+            assert page.locator("#drawer").get_attribute("aria-hidden") == "false"
 
             # 另一個瀏覽器（全新 localStorage）以同帳號讀取 mock 雲端快照。
             remote = page.evaluate("JSON.stringify(window.__mockRemote)")
