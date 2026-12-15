@@ -91,12 +91,19 @@ def main():
             assert page.evaluate("window.__mockRemote['user-alpha'].people.find(p=>p.name==='同步失敗測試').healthHistory.length") == 1
             assert page.evaluate("Object.values(window.__mockRemote['user-alpha'].people.find(p=>p.name==='同步失敗測試').healthHistory[0]).filter(v=>typeof v==='string'&&v.startsWith('data:image')).length") == 3
             assert page.evaluate("window.__mockRemote['user-alpha'].interactions.filter(i=>i.type==='體齡更新').length") == 1
+            assert page.locator('#drawer .health-trend-table [data-trend="na"]').count() == 6
             page.click("#drawer [data-act=edit-health]")
             assert page.locator("#health-form input[name=bodyAge]").input_value() == "38"
             page.fill("#health-form input[name=bodyAge]", "37")
+            page.fill("#health-form input[name=visceralFat]", "8")
             page.click("#health-form button[type=submit]")
             page.wait_for_function("window.__mockRemote['user-alpha'].people.find(p=>p.name==='同步失敗測試').healthHistory.length===2")
             assert page.evaluate("window.__mockRemote['user-alpha'].interactions.filter(i=>i.type==='體齡更新').length") == 2
+            trend = page.locator("#drawer .health-trend-table tr[data-health-metric=bodyAge]")
+            assert "37 歲" in trend.inner_text() and "38 歲" in trend.inner_text()
+            assert trend.locator('[data-trend="down"]').inner_text() == "↓ 減少 1 歲"
+            assert page.locator('#drawer tr[data-health-metric="visceralFat"] [data-trend="up"]').inner_text() == "↑ 增加 1"
+            assert page.locator('#drawer tr[data-health-metric="bmi"] [data-trend="same"]').inner_text() == "→ 無變化"
             page.click("#drawer-close")
 
             # 聊天分析先提議而不直接改寫。

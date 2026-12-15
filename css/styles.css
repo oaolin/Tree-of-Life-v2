@@ -609,3 +609,20 @@ output { font-weight: 700; color: var(--brand); margin-left: 4px; }
   .health-history-photos figure, .interaction-progress-photos figure, .beauty-history-photos figure { flex-basis: 78px; }
   .health-history-photos img, .interaction-progress-photos img, .beauty-history-photos img { width: 78px; height: 96px; }
 }
+
+/* 體齡數據增減表：方向只描述數值變化，不暗示健康好壞 */
+.health-trend-section { margin: 14px 0 12px; padding: 13px; border: 1px solid #e7ece8; border-radius: 12px; background: #f6faf7; }
+.health-trend-section h4 { margin: 0 0 5px; font-size: 14px; }
+.health-trend-caption { margin: 0 0 10px; color: #738078; font-size: 11px; line-height: 1.5; }
+.health-trend-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.health-trend-table { width: 100%; min-width: 480px; border-collapse: collapse; font-size: 12px; }
+.health-trend-table th, .health-trend-table td { padding: 9px 8px; border-bottom: 1px solid #e8ede9; text-align: left; white-space: nowrap; }
+.health-trend-table thead th { color: #69776f; font-size: 10px; font-weight: 650; }
+.health-trend-table tbody th { color: #43544a; font-weight: 650; }
+.health-trend-table tbody tr:last-child th, .health-trend-table tbody tr:last-child td { border-bottom: 0; }
+.health-trend { display: inline-block; padding: 4px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.health-trend.is-up { color: #8a4a2d; background: #fff0e8; }
+.health-trend.is-down { color: #315f7c; background: #eaf4fa; }
+.health-trend.is-same { color: #56645c; background: #edf1ee; }
+.health-trend.is-na { color: #7a847e; background: #f0f2f0; font-weight: 500; }
+@media (max-width: 620px) { .health-trend-section { margin-left: -3px; margin-right: -3px; padding: 10px; }.health-trend-table { min-width: 460px; }.health-trend-table th, .health-trend-table td { padding: 8px 6px; } }
