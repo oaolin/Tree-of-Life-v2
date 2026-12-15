@@ -77,6 +77,10 @@ def main():
             assert page.locator("#health-form input[name=shareConsent]").is_checked() is False
             assert page.locator("#drawer .health-unfilled").count() >= 9
             assert page.locator("#health-form input[name=bodyAge]").input_value() == ""
+            health_png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pWQAAAAASUVORK5CYII=")
+            for side in ["front", "left", "right"]:
+                page.locator(f"#health-form input[data-health-image={side}]").set_input_files({"name":f"{side}.png","mimeType":"image/png","buffer":health_png})
+                page.wait_for_function(f"document.querySelector('#health-form [data-health-preview={side}]').hidden===false")
             page.fill("#health-form textarea[name=chronicConditions]", "無")
             page.select_option("#health-form select[name=medication]", label="否")
             for field, value in [("visceralFat", "7"), ("bodyFatPercent", "22.5"), ("skeletalMusclePercent", "31"), ("basalMetabolicRate", "1350"), ("bodyAge", "38"), ("bmi", "21.4")]:
@@ -84,13 +88,22 @@ def main():
             page.click("#health-form button[type=submit]")
             page.wait_for_function("window.__mockRemote['user-alpha'].people.find(p=>p.name==='同步失敗測試').health.bodyAge==='38'")
             assert page.evaluate("window.__mockRemote['user-alpha'].people.find(p=>p.name==='同步失敗測試').health.shareConsent") is False
+            assert page.evaluate("window.__mockRemote['user-alpha'].people.find(p=>p.name==='同步失敗測試').healthHistory.length") == 1
+            assert page.evaluate("Object.values(window.__mockRemote['user-alpha'].people.find(p=>p.name==='同步失敗測試').healthHistory[0]).filter(v=>typeof v==='string'&&v.startsWith('data:image')).length") == 3
+            assert page.evaluate("window.__mockRemote['user-alpha'].interactions.filter(i=>i.type==='體齡更新').length") == 1
             page.click("#drawer [data-act=edit-health]")
             assert page.locator("#health-form input[name=bodyAge]").input_value() == "38"
-            page.locator("#health-form button[data-close]").first.click()
+            page.fill("#health-form input[name=bodyAge]", "37")
+            page.click("#health-form button[type=submit]")
+            page.wait_for_function("window.__mockRemote['user-alpha'].people.find(p=>p.name==='同步失敗測試').healthHistory.length===2")
+            assert page.evaluate("window.__mockRemote['user-alpha'].interactions.filter(i=>i.type==='體齡更新').length") == 2
             page.click("#drawer-close")
 
             # 聊天分析先提議而不直接改寫。
             page.click("[data-view=feed]")
+            assert page.locator("#feed .entry .type", has_text="體齡更新").count() == 2
+            assert page.locator("#feed .interaction-progress-photos img").count() == 6
+            assert page.evaluate("window.LT.getState().interactions.filter(i=>i.type==='體齡更新').every(i=>{var r=window.LT.findHealthRecord(i.personId,i.recordId);return r&&['photoFront','photoLeft','photoRight'].every(k=>r[k].startsWith('data:image'))})")
             page.click("#btn-add-interaction")
             page.fill("#interaction-transcript", "老家在高雄，最想去北海道，喜歡吃壽司。")
             page.click("#btn-analyze-chat")
@@ -117,8 +130,13 @@ def main():
             assert page.locator("#beauty-root .beauty-profile-card").get_by_text("尚未填寫").count() >= 1
             page.click("#beauty-root [data-beauty-page=profile]")
             page.select_option("#beauty-root form[data-beauty-form=profile] select[name=skinType]", label="油性")
+            for side in ["Front", "Left", "Right"]:
+                page.locator(f"#beauty-root form[data-beauty-form=profile] input[data-image-field=photo{side}]").set_input_files({"name":f"beauty-{side}.png","mimeType":"image/png","buffer":health_png})
+                page.wait_for_function(f"!document.querySelector('#beauty-root form[data-beauty-form=profile] [data-preview-wrap=photo{side}]').hidden")
             page.click("#beauty-root form[data-beauty-form=profile] button[type=submit]")
             page.wait_for_function("window.__mockRemote['user-alpha'].people.find(p=>p.name==='同步失敗測試').beauty.profile.skinType==='油性'")
+            assert page.evaluate("window.__mockRemote['user-alpha'].people.find(p=>p.name==='同步失敗測試').beauty.skinHistory[0].photoFront.startsWith('data:image')")
+            assert page.evaluate("window.__mockRemote['user-alpha'].interactions.filter(i=>i.type==='美容更新').length") == 1
             assert page.evaluate("window.__mockRemote['user-alpha'].beauty.profile.skinType") == "敏感性"
             page.click("#beauty-root [data-beauty-act=personal]")
             assert "本人私人檔案" in page.locator("#beauty-root .beauty-scope").inner_text()

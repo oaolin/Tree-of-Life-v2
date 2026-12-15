@@ -585,3 +585,27 @@ output { font-weight: 700; color: var(--brand); margin-left: 4px; }
 }
 .beauty-hero-actions .beauty-export { position: static; top: auto; right: auto; }
 @media (max-width: 620px) { .beauty-hero-actions .beauty-export { position: static; } }
+
+/* 體齡／美容逐次追蹤照片 */
+.health-photo-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 12px 0; }
+.health-photo-field { display: grid; gap: 7px; min-width: 0; padding: 11px; border: 1px solid #e5ebe6; border-radius: 12px; background: #fbfdfb; font-size: 12px; font-weight: 650; }
+.health-photo-field input[type=file] { max-width: 100%; font-size: 11px; }
+.health-photo-field img { width: 100%; height: 150px; object-fit: cover; border-radius: 9px; }
+.health-history-list { margin-top: 16px; }
+.health-history-list h4 { margin: 0 0 8px; font-size: 14px; }
+.health-history-item { margin: 8px 0; padding: 12px; border-radius: 12px; background: #fff; border: 1px solid #edf0ed; }
+.health-history-item > strong { font-size: 12px; color: #55705e; }
+.health-history-item p { margin: 6px 0; color: #536159; font-size: 12px; line-height: 1.5; }
+.health-history-photos, .interaction-progress-photos, .beauty-history-photos { display: flex; gap: 8px; overflow-x: auto; margin-top: 8px; }
+.health-history-photos figure, .interaction-progress-photos figure, .beauty-history-photos figure { flex: 0 0 94px; margin: 0; }
+.health-history-photos img, .interaction-progress-photos img, .beauty-history-photos img { display: block; width: 94px; height: 112px; object-fit: cover; border-radius: 9px; }
+.health-history-photos figcaption, .interaction-progress-photos figcaption, .beauty-history-photos figcaption { margin-top: 4px; text-align: center; color: #738078; font-size: 10px; }
+.interaction-progress-photos { flex-wrap: wrap; }
+.beauty-history-photos { grid-column: 1 / -1; }
+@media (max-width: 620px) {
+  .health-photo-grid { grid-template-columns: 1fr; }
+  .health-photo-field { grid-template-columns: 1fr; }
+  .health-photo-field img { height: 210px; }
+  .health-history-photos figure, .interaction-progress-photos figure, .beauty-history-photos figure { flex-basis: 78px; }
+  .health-history-photos img, .interaction-progress-photos img, .beauty-history-photos img { width: 78px; height: 96px; }
+}

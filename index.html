@@ -222,6 +222,7 @@
       <div class="modal-body">
         <input type="hidden" name="personId">
         <p class="health-form-note">以下欄位皆可留白；健康資料只保存在目前登入帳號中。</p>
+        <label class="field"><span>本次記錄日期</span><input name="date" type="date"></label>
         <label class="field"><span>慢性病史</span><textarea name="chronicConditions" rows="2" placeholder="可填寫病史；不填即顯示尚未填寫"></textarea></label>
         <div class="field-row">
           <label class="field"><span>是否有藥物治療</span><select name="medication" id="health-medication"><option value="">尚未填寫</option><option value="yes">是</option><option value="no">否</option></select></label>
@@ -235,6 +236,12 @@
           <label class="field"><span>身體年齡（歲）</span><input name="bodyAge" type="number" min="0" step="1" placeholder="尚未填寫"></label>
           <label class="field"><span>BMI</span><input name="bmi" type="number" min="0" step="any" placeholder="尚未填寫"></label>
         </div>
+        <div class="health-photo-grid" aria-label="本次體齡照片（可選）">
+          <label class="health-photo-field"><span>正面照片</span><input type="file" accept="image/*" data-health-image="front"><input type="hidden" name="photoFront"><img data-health-preview="front" alt="正面照片預覽" hidden></label>
+          <label class="health-photo-field"><span>左側照片</span><input type="file" accept="image/*" data-health-image="left"><input type="hidden" name="photoLeft"><img data-health-preview="left" alt="左側照片預覽" hidden></label>
+          <label class="health-photo-field"><span>右側照片</span><input type="file" accept="image/*" data-health-image="right"><input type="hidden" name="photoRight"><img data-health-preview="right" alt="右側照片預覽" hidden></label>
+        </div>
+        <p class="health-form-note">照片是本次體齡紀錄的快照；可只傳一張，也可一次上傳正面、左側、右側三張。</p>
         <fieldset class="health-consent">
           <legend>資料分享同意</legend>
           <label><input type="checkbox" name="shareConsent"> 已取得本人同意分享此人物的健康資料</label>
