@@ -55,11 +55,13 @@ def main():
             page.fill("#auth-form input[name=password]", "mock-password")
             page.click("#btn-auth-submit")
             page.wait_for_function("!document.querySelector('#app-shell').hidden")
+            assert page.locator("#btn-demo").count() == 0
 
             # 模擬遠端失敗：本機先保存，表單保持開啟；重試不會建立重複人物。
             page.evaluate("window.__mockFail=true")
             page.click("#btn-add-person")
             page.fill("#person-form input[name=name]", "同步失敗測試")
+            page.fill("#person-form input[name=birthday]", "1990-01-01")
             page.fill("#person-form input[name=tags]", "大學、登山、台北")
             page.click("#person-form button[type=submit]")
             page.wait_for_function("document.querySelector('#person-sync-status').textContent.includes('simulated network unavailable')")
@@ -225,6 +227,24 @@ def main():
             assert page.locator("#beauty-root .beauty-compare-grid figure").count() == 2
             page.click("#beauty-root [data-beauty-page=history]")
             assert page.locator("#beauty-root .beauty-timeline-item").count() >= 6
+            # 美容資料匯出必須產生可列印 PDF 預覽，而非下載 JSON。
+            assert page.get_by_role("button", name="匯出美容資料 PDF").count() == 1
+            page.click("#beauty-root [data-beauty-act=export]")
+            assert page.locator("#beauty-report-dialog").is_visible()
+            page.wait_for_function("document.querySelector('#beauty-report-dialog iframe').contentDocument.body.innerText.includes('美容與肌膚管理報告')")
+            beauty_report = page.frame_locator("#beauty-report-dialog iframe")
+            for expected in ["美容與肌膚管理報告", "測試品牌", "保濕護理測試", "自然光"]:
+                assert expected in beauty_report.locator("body").inner_text(), expected
+            beauty_html = page.locator("#beauty-report-dialog iframe").evaluate("f=>'<!doctype html>'+f.contentDocument.documentElement.outerHTML")
+            beauty_pdf_page = page.context.new_page()
+            beauty_pdf_page.set_content(beauty_html)
+            assert beauty_pdf_page.pdf(path="/tmp/life-tree-beauty-report.pdf", format="A4", print_background=True).startswith(b"%PDF-")
+            beauty_pdf_page.close()
+            beauty_report.locator("body").evaluate("b=>b.ownerDocument.defaultView.print=()=>{b.dataset.printCalled='true'}")
+            beauty_report.get_by_role("button", name="列印／另存為 PDF").click()
+            assert page.locator("#beauty-report-dialog iframe").evaluate("f=>f.contentDocument.body.dataset.printCalled==='true'")
+            page.click("#beauty-report-dialog [data-beauty-report-back]")
+            assert page.locator("#beauty-report-dialog").is_hidden()
             page.set_viewport_size({"width": 390, "height": 844})
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
             page.screenshot(path="/tmp/life-tree-beauty-mobile.png", full_page=True)
@@ -247,6 +267,8 @@ def main():
             pdf_page.close()
             for expected in ["人物個人報告", "同步失敗測試", "37 歲", "油性", "人物專屬品牌", "人物專屬精華", "體齡更新", "美容更新"]:
                 assert expected in report_text, expected
+            expected_age = page.evaluate("window.LT.ageFromBirthday('1990-01-01')")
+            assert f"1990-01-01（{expected_age} 歲）" in report_text
             assert "敏感性" not in report_text  # 登入者本人私人膚質資料不可混入人物報告。
             assert "測試品牌" not in report_text  # 登入者本人私人產品不可混入人物報告。
             assert "保濕護理測試" not in report_text  # 登入者本人私人療程不可混入人物報告。
@@ -257,6 +279,40 @@ def main():
             page.click("#person-report-back")
             assert page.locator("#person-report-dialog").is_hidden()
             assert page.locator("#drawer").get_attribute("aria-hidden") == "false"
+
+            # 完整 JSON 備份可下載並在另一個乾淨帳號匯入；無效檔案不得改動資料。
+            page.click("#drawer-close")
+            page.click("#btn-settings")
+            with page.expect_download() as download_info:
+                page.click("#btn-export")
+            backup = download_info.value.path().read_text(encoding="utf-8")
+            backup_data = json.loads(backup)
+            assert backup_data["app"] == "life-tree" and backup_data["schemaVersion"] == 1
+            assert len(backup_data["people"][0]["healthHistory"]) == 2
+            assert backup_data["people"][0]["beauty"]["products"][0]["name"] == "人物專屬精華"
+            merge_probe = page.evaluate("d=>{var newer=JSON.parse(JSON.stringify(d)),person=newer.people[0],product=person.beauty.products[0];person.updatedAt='2099-01-01T00:00:00Z';person.healthHistory=[];person.beauty.products=[];newer.tombstones.push({kind:'beauty_product',id:product.id,updatedAt:'2099-01-01T00:00:00Z'});var merged=window.LT.mergeSnapshots(newer,d),result=merged.people[0];return{history:result.healthHistory.length,products:result.beauty.products.length}}", backup_data)
+            assert merge_probe == {"history": 2, "products": 0}
+            c3 = browser.new_context(service_workers="block")
+            c3.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2*", lambda route: route.fulfill(content_type="application/javascript", body=MOCK_SDK))
+            c3.add_init_script("window.__mockRemote={};")
+            p3 = c3.new_page()
+            p3.goto(url, wait_until="domcontentloaded")
+            p3.fill("#auth-form input[name=email]", "beta@example.test")
+            p3.fill("#auth-form input[name=password]", "mock-password")
+            p3.click("#btn-auth-submit")
+            p3.wait_for_function("!document.querySelector('#app-shell').hidden")
+            p3.click("#btn-settings")
+            p3.click("#btn-import")
+            p3.locator("#import-file").set_input_files({"name":"broken.json","mimeType":"application/json","buffer":b'{bad json'})
+            p3.wait_for_function("document.querySelector('#sync-status').textContent.includes('JSON 匯入失敗')")
+            assert p3.evaluate("window.LT.getState().people.length") == 0
+            p3.locator("#import-file").set_input_files({"name":"life-tree-backup.json","mimeType":"application/json","buffer":backup.encode('utf-8')})
+            p3.wait_for_function("document.querySelector('#sync-status').textContent.includes('JSON 備份合併匯入並同步完成')")
+            assert p3.evaluate("window.LT.getState().people.length") == 1
+            assert p3.evaluate("window.LT.getState().people[0].healthHistory.length") == 2
+            assert p3.evaluate("window.LT.getState().people[0].beauty.products[0].name") == "人物專屬精華"
+            assert p3.evaluate("window.LT.getState().beauty.profile.skinType") == "敏感性"
+            c3.close()
 
             # 另一個瀏覽器（全新 localStorage）以同帳號讀取 mock 雲端快照。
             remote = page.evaluate("JSON.stringify(window.__mockRemote)")
