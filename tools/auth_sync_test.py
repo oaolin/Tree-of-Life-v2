@@ -283,6 +283,7 @@ def main():
             # 完整 JSON 備份可下載並在另一個乾淨帳號匯入；無效檔案不得改動資料。
             page.click("#drawer-close")
             page.click("#btn-settings")
+            assert page.locator("#app-version").inner_text() == "V1.1"
             with page.expect_download() as download_info:
                 page.click("#btn-export")
             backup = download_info.value.path().read_text(encoding="utf-8")
