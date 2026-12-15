@@ -312,6 +312,14 @@ def main():
             assert p3.evaluate("window.LT.getState().people[0].healthHistory.length") == 2
             assert p3.evaluate("window.LT.getState().people[0].beauty.products[0].name") == "人物專屬精華"
             assert p3.evaluate("window.LT.getState().beauty.profile.skinType") == "敏感性"
+            # 刪除人物後，從刪除前匯出的完整備份匯入，應還原備份中存在的資料。
+            p3.evaluate("window.LT.removePerson(window.LT.getState().people[0].id)")
+            assert p3.evaluate("window.LT.getState().people.length") == 0
+            p3.evaluate("b=>window.LT.importJSON(b)", backup)
+            assert p3.evaluate("window.LT.getState().people.length") == 1
+            assert p3.evaluate("window.LT.getState().interactions.length") >= 1
+            assert p3.evaluate("window.LT.getState().people[0].healthHistory.length") == 2
+            assert p3.evaluate("window.LT.getState().people[0].beauty.products[0].name") == "人物專屬精華"
             c3.close()
 
             # 另一個瀏覽器（全新 localStorage）以同帳號讀取 mock 雲端快照。
