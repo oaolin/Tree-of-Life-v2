@@ -457,8 +457,15 @@ output { font-weight: 700; color: var(--brand); margin-left: 4px; }
 }
 
 
+/* ---------- 互動區子分頁 ---------- */
+.feed-subtabs { display: flex; gap: 7px; width: fit-content; max-width: 100%; margin: 0 0 17px; padding: 5px; overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.78); }
+.feed-subtab { min-height: 40px; padding: 7px 16px; border: 0; border-radius: 10px; color: var(--muted); background: transparent; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.feed-subtab:hover { color: var(--ink); background: var(--surface-2); }
+.feed-subtab.is-active { color: var(--brand); background: var(--brand-soft); box-shadow: inset 0 0 0 1px rgba(47,93,70,.1); }
+.feed-subtab:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
 /* ---------- 個人美容與肌膚管理 ---------- */
-#view-beauty { --beauty-rose: #a86f71; --beauty-rose-soft: #f6e9e7; --beauty-sand: #fbf6ef; }
+#beauty-root { --beauty-rose: #a86f71; --beauty-rose-soft: #f6e9e7; --beauty-sand: #fbf6ef; }
 .beauty-hero { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 205px; padding: 30px 34px; overflow: hidden; border: 1px solid #eddfd9; border-radius: 22px; background: linear-gradient(112deg, #fcf4f0 0%, #f7edeb 48%, #f4f1e7 100%); box-shadow: var(--shadow); }
 .beauty-hero-copy { position: relative; z-index: 1; max-width: 620px; }
 .beauty-eyebrow, .beauty-kicker { display: block; color: var(--beauty-rose); font-size: 10px; font-weight: 700; letter-spacing: .18em; }
@@ -533,6 +540,7 @@ output { font-weight: 700; color: var(--brand); margin-left: 4px; }
 #btn-add-person[hidden], .search[hidden] { display: none !important; }
 @media (max-width: 960px) { .beauty-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }.beauty-product-grid { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
+  .feed-subtabs { margin-bottom: 13px; }.feed-subtab { min-height: 42px; padding: 7px 13px; font-size: 12px; }
   .beauty-hero { align-items: flex-start; min-height: 0; padding: 21px 17px 20px; border-radius: 17px; }
   .beauty-hero-copy { padding-right: 0; }.beauty-hero h1 { max-width: 250px; font-size: 24px; line-height: 1.35; }.beauty-hero-copy > p { max-width: 300px; font-size: 12px; }.beauty-privacy { max-width: 100%; border-radius: 10px; font-size: 10px; }
   .beauty-hero-bloom { right: -52px; top: 23px; width: 150px; height: 150px; opacity: .58; font-size: 88px; }.beauty-export { position: absolute; top: 12px; right: 12px; min-height: 38px; padding: 6px 10px; font-size: 11px; }

@@ -72,7 +72,6 @@
     <button class="tab is-active" data-view="tree" role="tab" aria-selected="true" aria-controls="view-tree" id="tab-tree">樹圖</button>
     <button class="tab" data-view="people" role="tab" aria-selected="false" aria-controls="view-people" id="tab-people">人物</button>
     <button class="tab" data-view="feed" role="tab" aria-selected="false" aria-controls="view-feed" id="tab-feed">互動</button>
-    <button class="tab" data-view="beauty" role="tab" aria-selected="false" aria-controls="view-beauty" id="tab-beauty">肌膚管理</button>
   </nav>
 
   <main id="main">
@@ -125,18 +124,23 @@
     </section>
 
     <section id="view-feed" class="view" role="tabpanel" aria-labelledby="tab-feed" hidden>
-      <div class="toolbar">
-        <div class="chips" id="type-filter" role="group" aria-label="依互動類型篩選"></div>
-        <button class="btn btn-ghost" id="btn-add-interaction" type="button">
-          <svg aria-hidden="true"><use href="#i-plus"/></svg><span>記錄互動</span>
-        </button>
+      <nav class="feed-subtabs" role="tablist" aria-label="互動內容分類">
+        <button class="feed-subtab is-active" type="button" role="tab" aria-selected="true" aria-controls="interaction-panel" id="tab-interaction-records" data-feed-section="interactions">互動紀錄</button>
+        <button class="feed-subtab" type="button" role="tab" aria-selected="false" aria-controls="beauty-panel" id="tab-personal-beauty" data-feed-section="beauty">個人美容管理</button>
+      </nav>
+      <div id="interaction-panel" role="tabpanel" aria-labelledby="tab-interaction-records">
+        <div class="toolbar">
+          <div class="chips" id="type-filter" role="group" aria-label="依互動類型篩選"></div>
+          <button class="btn btn-ghost" id="btn-add-interaction" type="button">
+            <svg aria-hidden="true"><use href="#i-plus"/></svg><span>記錄互動</span>
+          </button>
+        </div>
+        <div class="feed" id="feed"></div>
+        <p class="empty" id="feed-empty" hidden>還沒有互動紀錄。每一次見面、通話或訊息，都值得留下來。</p>
       </div>
-      <div class="feed" id="feed"></div>
-      <p class="empty" id="feed-empty" hidden>還沒有互動紀錄。每一次見面、通話或訊息，都值得留下來。</p>
-    </section>
-
-    <section id="view-beauty" class="view" role="tabpanel" aria-labelledby="tab-beauty" hidden>
-      <div id="beauty-root"></div>
+      <div id="beauty-panel" role="tabpanel" aria-labelledby="tab-personal-beauty" hidden>
+        <div id="beauty-root"></div>
+      </div>
     </section>
   </main>
 

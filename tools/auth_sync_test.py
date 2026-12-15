@@ -78,7 +78,8 @@ def main():
             page.locator("#interaction-dialog button[data-close]").first.click()
 
             # 個人美容管理：膚況快照、肌膚問題、產品、療程與照片同步。
-            page.click("[data-view=beauty]")
+            page.click("[data-view=feed]")
+            page.click("[data-feed-section=beauty]")
             page.wait_for_selector("#beauty-root .beauty-hero")
             page.click("#beauty-root [data-beauty-page=profile]")
             page.select_option("#beauty-root form[data-beauty-form=profile] select[name=skinType]", label="敏感性")
@@ -174,7 +175,8 @@ def main():
             p2.click("[data-view=people]")
             p2.wait_for_selector(".person-card")
             assert p2.locator(".person-card", has_text="同步失敗測試").count() == 1
-            p2.click("[data-view=beauty]")
+            p2.click("[data-view=feed]")
+            p2.click("[data-feed-section=beauty]")
             assert p2.evaluate("window.LT.getBeauty().photos.length") == 2
             assert p2.evaluate("window.LT.getBeauty().profile.skinType") == "敏感性"
             assert p2.evaluate("Object.keys(localStorage).some(k=>k==='life-tree.v2:user-alpha')")
