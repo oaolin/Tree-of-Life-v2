@@ -192,7 +192,7 @@
           <input name="closeness" type="range" min="1" max="5" step="1" value="3" id="closeness-range">
         </label>
         <label class="field">
-          <span>標籤（用逗號分隔）</span>
+          <span>標籤（用頓號「、」分隔）</span>
           <input name="tags" type="text" placeholder="例如：大學、登山、台北" autocomplete="off">
         </label>
         <div class="field-row"><label class="field"><span>家鄉／哪裡人</span><input name="hometown" type="text" maxlength="120"></label><label class="field"><span>目前工作</span><input name="occupation" type="text" maxlength="160"></label></div>
@@ -209,6 +209,42 @@
       <footer class="modal-foot">
         <button class="btn btn-ghost" type="button" data-close>取消</button>
         <button class="btn btn-primary" type="submit">儲存</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="health-dialog">
+    <form id="health-form" novalidate>
+      <header class="modal-head">
+        <h2 id="health-dialog-title">體齡數據</h2>
+        <button class="icon-btn" type="button" data-close aria-label="關閉"><svg><use href="#i-close"/></svg></button>
+      </header>
+      <div class="modal-body">
+        <input type="hidden" name="personId">
+        <p class="health-form-note">以下欄位皆可留白；健康資料只保存在目前登入帳號中。</p>
+        <label class="field"><span>慢性病史</span><textarea name="chronicConditions" rows="2" placeholder="可填寫病史；不填即顯示尚未填寫"></textarea></label>
+        <div class="field-row">
+          <label class="field"><span>是否有藥物治療</span><select name="medication" id="health-medication"><option value="">尚未填寫</option><option value="yes">是</option><option value="no">否</option></select></label>
+          <label class="field"><span>藥物治療內容（選填）</span><input name="medicationDetails" id="health-medication-details" type="text" maxlength="500" placeholder="藥物或治療方式"></label>
+        </div>
+        <div class="health-input-grid">
+          <label class="field"><span>內臟脂肪</span><input name="visceralFat" type="number" min="0" step="any" placeholder="尚未填寫"></label>
+          <label class="field"><span>體脂肪率（%）</span><input name="bodyFatPercent" type="number" min="0" step="any" placeholder="尚未填寫"></label>
+          <label class="field"><span>骨骼肌率（%）</span><input name="skeletalMusclePercent" type="number" min="0" step="any" placeholder="尚未填寫"></label>
+          <label class="field"><span>基礎代謝率（kcal/day）</span><input name="basalMetabolicRate" type="number" min="0" step="any" placeholder="尚未填寫"></label>
+          <label class="field"><span>身體年齡（歲）</span><input name="bodyAge" type="number" min="0" step="1" placeholder="尚未填寫"></label>
+          <label class="field"><span>BMI</span><input name="bmi" type="number" min="0" step="any" placeholder="尚未填寫"></label>
+        </div>
+        <fieldset class="health-consent">
+          <legend>資料分享同意</legend>
+          <label><input type="checkbox" name="shareConsent"> 已取得本人同意分享此人物的健康資料</label>
+          <p>預設不分享。勾選僅記錄本人同意狀態；目前沒有跨帳號分享功能，資料不會因此公開。</p>
+        </fieldset>
+        <p class="form-sync-status" id="health-sync-status" role="status" aria-live="polite"></p>
+      </div>
+      <footer class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-close>取消</button>
+        <button class="btn btn-primary" type="submit">儲存體齡資料</button>
       </footer>
     </form>
   </dialog>

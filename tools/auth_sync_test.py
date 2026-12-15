@@ -60,6 +60,7 @@ def main():
             page.evaluate("window.__mockFail=true")
             page.click("#btn-add-person")
             page.fill("#person-form input[name=name]", "同步失敗測試")
+            page.fill("#person-form input[name=tags]", "大學、登山、台北")
             page.click("#person-form button[type=submit]")
             page.wait_for_function("document.querySelector('#person-sync-status').textContent.includes('simulated network unavailable')")
             assert page.locator("#person-dialog").evaluate("e=>e.open")
@@ -67,6 +68,26 @@ def main():
             page.click("#person-form button[type=submit]")
             page.wait_for_function("!document.querySelector('#person-dialog').open")
             assert page.evaluate("window.__mockRemote['user-alpha'].people.filter(p=>p.name==='同步失敗測試').length") == 1
+            assert page.evaluate("window.__mockRemote['user-alpha'].people.find(p=>p.name==='同步失敗測試').tags.join('、')") == "大學、登山、台北"
+
+            # 每個人物健康資料預設不同意分享；欄位獨立保存於人物快照。
+            page.click("[data-view=people]")
+            page.locator(".person-card", has_text="同步失敗測試").click()
+            page.click("#drawer [data-act=edit-health]")
+            assert page.locator("#health-form input[name=shareConsent]").is_checked() is False
+            assert page.locator("#drawer .health-unfilled").count() >= 9
+            assert page.locator("#health-form input[name=bodyAge]").input_value() == ""
+            page.fill("#health-form textarea[name=chronicConditions]", "無")
+            page.select_option("#health-form select[name=medication]", label="否")
+            for field, value in [("visceralFat", "7"), ("bodyFatPercent", "22.5"), ("skeletalMusclePercent", "31"), ("basalMetabolicRate", "1350"), ("bodyAge", "38"), ("bmi", "21.4")]:
+                page.fill(f"#health-form input[name={field}]", value)
+            page.click("#health-form button[type=submit]")
+            page.wait_for_function("window.__mockRemote['user-alpha'].people.find(p=>p.name==='同步失敗測試').health.bodyAge==='38'")
+            assert page.evaluate("window.__mockRemote['user-alpha'].people.find(p=>p.name==='同步失敗測試').health.shareConsent") is False
+            page.click("#drawer [data-act=edit-health]")
+            assert page.locator("#health-form input[name=bodyAge]").input_value() == "38"
+            page.locator("#health-form button[data-close]").first.click()
+            page.click("#drawer-close")
 
             # 聊天分析先提議而不直接改寫。
             page.click("[data-view=feed]")
@@ -88,6 +109,20 @@ def main():
             page.click("#beauty-root form[data-beauty-form=profile] button[type=submit]")
             page.wait_for_function("window.__mockRemote['user-alpha'].beauty.skinHistory.length===1")
             assert page.evaluate("window.__mockRemote['user-alpha'].beauty.profile.skinType") == "敏感性"
+
+            # 人物美容資料使用獨立節點；返回本人檔案時舊資料仍完整保留。
+            person_id = page.evaluate("window.LT.getState().people.find(p=>p.name==='同步失敗測試').id")
+            page.evaluate("id=>window.LifeBeauty.setPersonContext(id)", person_id)
+            assert "人物檔案：同步失敗測試" in page.locator("#beauty-root .beauty-scope").inner_text()
+            assert page.locator("#beauty-root .beauty-profile-card").get_by_text("尚未填寫").count() >= 1
+            page.click("#beauty-root [data-beauty-page=profile]")
+            page.select_option("#beauty-root form[data-beauty-form=profile] select[name=skinType]", label="油性")
+            page.click("#beauty-root form[data-beauty-form=profile] button[type=submit]")
+            page.wait_for_function("window.__mockRemote['user-alpha'].people.find(p=>p.name==='同步失敗測試').beauty.profile.skinType==='油性'")
+            assert page.evaluate("window.__mockRemote['user-alpha'].beauty.profile.skinType") == "敏感性"
+            page.click("#beauty-root [data-beauty-act=personal]")
+            assert "本人私人檔案" in page.locator("#beauty-root .beauty-scope").inner_text()
+            assert page.evaluate("window.LT.getBeauty().profile.skinType") == "敏感性"
 
             page.click("#beauty-root [data-beauty-page=issues]")
             page.click("#beauty-root [data-beauty-act=add][data-collection=issues]")
@@ -179,6 +214,8 @@ def main():
             p2.click("[data-feed-section=beauty]")
             assert p2.evaluate("window.LT.getBeauty().photos.length") == 2
             assert p2.evaluate("window.LT.getBeauty().profile.skinType") == "敏感性"
+            person_beauty = p2.evaluate("id=>window.LT.getBeauty(id).profile.skinType", person_id)
+            assert person_beauty == "油性"
             assert p2.evaluate("Object.keys(localStorage).some(k=>k==='life-tree.v2:user-alpha')")
             print("PASS: auth gate, local-first failure retention, retry without duplicate, analysis proposals, beauty CRUD/photos/compare/history/mobile layout, second-browser snapshot read")
             c1.close(); c2.close(); browser.close()

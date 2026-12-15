@@ -556,3 +556,32 @@ output { font-weight: 700; color: var(--brand); margin-left: 4px; }
   .beauty-compare-controls { grid-template-columns: 1fr 1fr; gap: 9px; }.beauty-compare-controls > .btn { grid-column: 1 / -1; justify-content: center; min-height: 44px; }.beauty-compare-grid { gap: 7px; }.beauty-compare-grid figure { padding: 5px; }.beauty-compare-grid img { height: 44vw; }.beauty-compare-grid figcaption { font-size: 9px; }
   .beauty-timeline-item { grid-template-columns: 1fr auto; gap: 5px 9px; padding: 11px 6px; }.beauty-timeline-date { grid-column: 1; }.beauty-timeline-content { grid-column: 1; }.beauty-timeline-item > .btn { grid-column: 2; grid-row: 1 / span 2; }.beauty-modal form { max-height: 88dvh; }.beauty-modal .modal-head { padding: 16px 16px 10px; }.beauty-modal .modal-body { padding: 7px 16px; }.beauty-modal .modal-foot { padding: 12px 16px 16px; }.beauty-modal .modal-foot .btn { min-height: 44px; }.beauty-upload-preview { flex-wrap: wrap; }
 }
+
+/* 體齡資料：人物個人檔案中的獨立健康區塊 */
+.health-section { margin: 18px 0; padding: 18px; border: 1px solid #e3e9e4; border-radius: 16px; background: #fbfdfb; }
+.health-section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.health-section-head h3 { margin: 2px 0 0; font-size: 18px; }
+.health-data-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
+.health-data-cell { min-width: 0; padding: 11px 12px; border-radius: 11px; background: #fff; border: 1px solid #edf0ed; }
+.health-data-cell small { display: block; color: #738078; font-size: 11px; margin-bottom: 5px; }
+.health-data-cell strong { display: block; font-size: 13px; overflow-wrap: anywhere; }
+.health-private-note,.health-form-note { color: #758079; font-size: 12px; line-height: 1.6; margin: 12px 0; }
+.health-beauty-link { margin-top: 8px; }
+.health-input-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 12px 0; }
+.health-consent { margin: 16px 0 4px; padding: 13px; border: 1px solid #e5eae6; border-radius: 12px; }
+.health-consent legend { padding: 0 6px; font-weight: 650; }
+.health-consent label { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; }
+.health-consent input { margin-top: 3px; }
+.health-consent small { display: block; margin: 8px 0 0 24px; color: #758079; line-height: 1.5; }
+.beauty-scope { display: inline-flex; flex-wrap: wrap; gap: 5px; margin: 7px 0; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.72); color: #57685e; font-size: 12px; }
+.beauty-hero-actions { position: absolute; top: 14px; right: 14px; display: flex; gap: 8px; }
+@media (max-width: 620px) {
+  .health-section { padding: 14px; margin: 14px 0; }
+  .health-data-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .health-input-grid { grid-template-columns: 1fr; }
+  .health-section-head { align-items: stretch; flex-direction: column; }
+  .health-section-head .btn { width: 100%; justify-content: center; min-height: 42px; }
+  .beauty-hero-actions { position: relative; top: auto; right: auto; z-index: 1; flex-wrap: wrap; margin-top: 8px; }
+}
+.beauty-hero-actions .beauty-export { position: static; top: auto; right: auto; }
+@media (max-width: 620px) { .beauty-hero-actions .beauty-export { position: static; } }
