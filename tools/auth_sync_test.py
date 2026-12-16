@@ -295,7 +295,16 @@ def main():
             # 完整 JSON 備份可下載並在另一個乾淨帳號匯入；無效檔案不得改動資料。
             page.click("#drawer-close")
             page.click("#btn-settings")
-            assert page.locator("#app-version").inner_text() == "V1.3"
+            assert page.locator("#app-version").inner_text() == "V1.4"
+            page.locator('#settings-form input[name="themeBrand"]').fill("#805ad5")
+            page.locator('#settings-form input[name="themeBg"]').fill("#f2e8ff")
+            page.locator('#settings-form input[name="themeSurface"]').fill("#fff9ff")
+            page.locator('#settings-form input[name="themeAccent"]').fill("#c026d3")
+            assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--brand').trim()") == "#805ad5"
+            page.click('#settings-form button[type="submit"]')
+            page.wait_for_function("window.__mockRemote['user-alpha'].settings.theme.brand==='#805ad5'")
+            page.click("#btn-settings")
+            assert page.locator('#settings-form input[name="themeBrand"]').input_value() == "#805ad5"
             with page.expect_download() as download_info:
                 page.click("#btn-export")
             backup = download_info.value.path().read_text(encoding="utf-8")
@@ -325,6 +334,7 @@ def main():
             assert p3.evaluate("window.LT.getState().people[0].healthHistory.length") == 2
             assert p3.evaluate("window.LT.getState().people[0].beauty.products[0].name") == "人物專屬精華"
             assert p3.evaluate("window.LT.getState().beauty.profile.skinType") == "敏感性"
+            assert p3.evaluate("window.LT.getState().settings.theme.brand") == "#805ad5"
             # 刪除人物後，從刪除前匯出的完整備份匯入，應還原備份中存在的資料。
             p3.evaluate("async()=>{window.LT.removePerson(window.LT.getState().people[0].id);await window.Sync.saveAndSync()}")
             assert p3.evaluate("window.LT.getState().people.length") == 0
@@ -349,6 +359,7 @@ def main():
             p2.fill("#auth-form input[name=password]", "mock-password")
             p2.click("#btn-auth-submit")
             p2.wait_for_function("!document.querySelector('#app-shell').hidden")
+            assert p2.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--brand').trim()") == "#805ad5"
             p2.click("[data-view=people]")
             p2.wait_for_selector(".person-card")
             assert p2.locator(".person-card", has_text="同步失敗測試").count() == 1

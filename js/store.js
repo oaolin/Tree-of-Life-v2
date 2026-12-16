@@ -14,7 +14,7 @@
   function relativeDays(n){if(!isFinite(n))return'尚未記錄';if(n<=0)return'今天';if(n===1)return'昨天';if(n<7)return n+' 天前';if(n<30)return Math.floor(n/7)+' 週前';if(n<365)return Math.floor(n/30)+' 個月前';return Math.floor(n/365)+' 年前';}
   function initials(v){var s=String(v||'').trim();return /^[A-Za-z]/.test(s)?s.slice(0,2).toUpperCase():(s.slice(0,1)||'?');}
   function groupOf(id){return GROUPS.find(function(x){return x.id===id;})||GROUPS[4];}
-  function blank(){return{version:VERSION,people:[],interactions:[],beauty:{profile:{skinType:'',condition:'',pores:'',elasticity:'',skinTone:'',notes:'',updatedAt:''},issues:[],products:[],treatments:[],photos:[],skinHistory:[]},settings:{quietDays:45,updatedAt:now()},tombstones:[]};}
+  function blank(){return{version:VERSION,people:[],interactions:[],beauty:{profile:{skinType:'',condition:'',pores:'',elasticity:'',skinTone:'',notes:'',updatedAt:''},issues:[],products:[],treatments:[],photos:[],skinHistory:[]},settings:{quietDays:45,theme:{brand:'#2f5d46',bg:'#f4f3ec',surface:'#ffffff',accent:'#c07a2c'},updatedAt:''},tombstones:[]};}
   var state=blank();
   var HEALTH_FIELDS=['chronicConditions','medication','medicationDetails','visceralFat','bodyFatPercent','skeletalMusclePercent','basalMetabolicRate','bodyAge','bmi'];
   function normalizeHealth(raw){var h=raw&&typeof raw==='object'?raw:{};return{chronicConditions:String(h.chronicConditions||''),medication:['yes','no'].includes(h.medication)?h.medication:'',medicationDetails:String(h.medicationDetails||''),visceralFat:String(h.visceralFat||''),bodyFatPercent:String(h.bodyFatPercent||''),skeletalMusclePercent:String(h.skeletalMusclePercent||''),basalMetabolicRate:String(h.basalMetabolicRate||''),bodyAge:String(h.bodyAge||''),bmi:String(h.bmi||''),shareConsent:h.shareConsent===true,updatedAt:String(h.updatedAt||''),photoFront:String(h.photoFront||''),photoLeft:String(h.photoLeft||''),photoRight:String(h.photoRight||'')};}
@@ -29,7 +29,9 @@
     out.interactions=(Array.isArray(raw.interactions)?raw.interactions:[]).filter(function(i){return i&&ids[i.personId]&&/^\d{4}-\d{2}-\d{2}$/.test(i.date||'');}).map(function(i){return{id:String(i.id||uid('i')),personId:String(i.personId),date:i.date,type:TYPES.indexOf(i.type)>=0?i.type:'其他',topic:String(i.topic||''),note:String(i.note||''),recordKind:['health','beauty'].includes(i.recordKind)?i.recordKind:'',recordId:String(i.recordId||''),updatedAt:i.updatedAt||i.date||now()};});
     out.beauty=normalizeBeauty(raw.beauty);
     if(raw.settings&&raw.settings.quietDays)out.settings.quietDays=Math.max(7,Math.min(365,parseInt(raw.settings.quietDays,10)||45));
-    out.settings.updatedAt=(raw.settings&&raw.settings.updatedAt)||now();
+    var theme=raw.settings&&raw.settings.theme||{},validColor=function(value,fallback){return typeof value==='string'&&/^#[0-9a-fA-F]{6}$/.test(value)?value:fallback;};
+    out.settings.theme={brand:validColor(theme.brand,'#2f5d46'),bg:validColor(theme.bg,'#f4f3ec'),surface:validColor(theme.surface,'#ffffff'),accent:validColor(theme.accent,'#c07a2c')};
+    out.settings.updatedAt=(raw.settings&&raw.settings.updatedAt)||'';
     out.tombstones=(Array.isArray(raw.tombstones)?raw.tombstones:[]).filter(function(t){return t&&t.id&&['person','interaction'].concat(Object.keys(BEAUTY_COLLECTIONS).map(function(k){return BEAUTY_COLLECTIONS[k];})).includes(t.kind);}).map(function(t){return{kind:t.kind,id:String(t.id),updatedAt:t.updatedAt||now()};});
     return out;
   }

@@ -311,8 +311,17 @@
           <span>多久沒聯絡就提醒（天）</span>
           <input name="quietDays" type="number" min="7" max="365" step="1">
         </label>
+        <section class="theme-settings" aria-labelledby="theme-settings-title">
+          <div class="theme-settings-head"><div><h3 id="theme-settings-title">風格顏色</h3><p class="hint">選擇喜歡的顏色，會立即預覽；儲存後同步至你的帳號。</p></div><button class="btn btn-ghost" type="button" id="btn-theme-reset">恢復預設</button></div>
+          <div class="theme-color-grid">
+            <label class="theme-color-field"><span>主色</span><small>按鈕與主要操作</small><input type="color" name="themeBrand" value="#2f5d46" data-theme-color="brand"></label>
+            <label class="theme-color-field"><span>背景色</span><small>頁面底色</small><input type="color" name="themeBg" value="#f4f3ec" data-theme-color="bg"></label>
+            <label class="theme-color-field"><span>卡片色</span><small>內容區塊</small><input type="color" name="themeSurface" value="#ffffff" data-theme-color="surface"></label>
+            <label class="theme-color-field"><span>點綴色</span><small>標記與提醒</small><input type="color" name="themeAccent" value="#c07a2c" data-theme-color="accent"></label>
+          </div>
+        </section>
         <p class="hint">資料先儲存於此裝置，再同步至登入帳號的 Supabase 專屬資料列。</p>
-        <p class="hint">APP 版本：<strong id="app-version">V1.3</strong></p>
+        <p class="hint">APP 版本：<strong id="app-version">V1.4</strong></p>
         <p class="hint">登入帳號：<strong id="settings-account"></strong></p>
         <p class="form-sync-status" id="sync-status" role="status" aria-live="polite"></p>
         <div class="data-actions"><button class="btn btn-ghost" type="button" id="btn-sync-now">立即同步</button><button class="btn btn-ghost" type="button" id="btn-logout">登出</button></div>
