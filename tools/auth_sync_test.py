@@ -240,9 +240,15 @@ def main():
             beauty_pdf_page.set_content(beauty_html)
             assert beauty_pdf_page.pdf(path="/tmp/life-tree-beauty-report.pdf", format="A4", print_background=True).startswith(b"%PDF-")
             beauty_pdf_page.close()
-            beauty_report.locator("body").evaluate("b=>b.ownerDocument.defaultView.print=()=>{b.dataset.printCalled='true'}")
-            beauty_report.get_by_role("button", name="列印／另存為 PDF").click()
-            assert page.locator("#beauty-report-dialog iframe").evaluate("f=>f.contentDocument.body.dataset.printCalled==='true'")
+            with page.expect_popup() as beauty_print_popup:
+                beauty_report.get_by_role("button", name="列印／另存為 PDF").click()
+            beauty_print_page = beauty_print_popup.value
+            beauty_print_page.wait_for_load_state()
+            assert "美容與肌膚管理報告" in beauty_print_page.locator("body").inner_text()
+            beauty_print_page.evaluate("window.__printCalled=false;window.print=()=>{window.__printCalled=true}")
+            beauty_print_page.get_by_role("button", name="列印／另存為 PDF").click()
+            assert beauty_print_page.evaluate("window.__printCalled")
+            beauty_print_page.close()
             page.click("#beauty-report-dialog [data-beauty-report-back]")
             assert page.locator("#beauty-report-dialog").is_hidden()
             page.set_viewport_size({"width": 390, "height": 844})
@@ -273,9 +279,15 @@ def main():
             assert "測試品牌" not in report_text  # 登入者本人私人產品不可混入人物報告。
             assert "保濕護理測試" not in report_text  # 登入者本人私人療程不可混入人物報告。
             assert page.locator("#person-report-frame").evaluate("f=>f.contentDocument.documentElement.scrollWidth<=f.clientWidth+1")
-            page.locator("#person-report-frame").evaluate("f=>{f.contentWindow.__printCalled=false;f.contentWindow.print=()=>{f.contentWindow.__printCalled=true}}")
-            page.frame_locator("#person-report-frame").get_by_role("button", name="列印／另存為 PDF").click()
-            assert page.locator("#person-report-frame").evaluate("f=>f.contentWindow.__printCalled")
+            with page.expect_popup() as person_print_popup:
+                page.frame_locator("#person-report-frame").get_by_role("button", name="列印／另存為 PDF").click()
+            person_print_page = person_print_popup.value
+            person_print_page.wait_for_load_state()
+            assert "人物個人報告" in person_print_page.locator("body").inner_text()
+            person_print_page.evaluate("window.__printCalled=false;window.print=()=>{window.__printCalled=true}")
+            person_print_page.get_by_role("button", name="列印／另存為 PDF").click()
+            assert person_print_page.evaluate("window.__printCalled")
+            person_print_page.close()
             page.click("#person-report-back")
             assert page.locator("#person-report-dialog").is_hidden()
             assert page.locator("#drawer").get_attribute("aria-hidden") == "false"
@@ -283,7 +295,7 @@ def main():
             # 完整 JSON 備份可下載並在另一個乾淨帳號匯入；無效檔案不得改動資料。
             page.click("#drawer-close")
             page.click("#btn-settings")
-            assert page.locator("#app-version").inner_text() == "V1.2"
+            assert page.locator("#app-version").inner_text() == "V1.3"
             with page.expect_download() as download_info:
                 page.click("#btn-export")
             backup = download_info.value.path().read_text(encoding="utf-8")
