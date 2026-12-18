@@ -65,8 +65,11 @@ def main():
             page.fill("#person-form input[name=tags]", "大學、登山、台北")
             page.click("#person-form button[type=submit]")
             page.wait_for_function("document.querySelector('#person-sync-status').textContent.includes('simulated network unavailable')")
+            assert '待同步' in page.locator('#sync-badge').inner_text()
             assert page.locator("#person-dialog").evaluate("e=>e.open")
-            page.evaluate("window.__mockFail=false")
+            page.evaluate("window.__mockFail=false;window.dispatchEvent(new Event('online'))")
+            page.wait_for_function("window.__mockRemote['user-alpha']&&window.__mockRemote['user-alpha'].people.some(p=>p.name==='同步失敗測試')")
+            assert '已同步' in page.locator('#sync-badge').inner_text()
             page.click("#person-form button[type=submit]")
             page.wait_for_function("!document.querySelector('#person-dialog').open")
             assert page.evaluate("window.__mockRemote['user-alpha'].people.filter(p=>p.name==='同步失敗測試').length") == 1
@@ -231,7 +234,7 @@ def main():
             assert page.get_by_role("button", name="匯出美容資料 PDF").count() == 1
             page.click("#beauty-root [data-beauty-act=export]")
             assert page.locator("#beauty-report-dialog").is_visible()
-            page.wait_for_function("document.querySelector('#beauty-report-dialog iframe').contentDocument.body.innerText.includes('美容與肌膚管理報告')")
+            page.wait_for_function("document.querySelector('#beauty-report-dialog iframe')&&document.querySelector('#beauty-report-dialog iframe').contentDocument.body&&document.querySelector('#beauty-report-dialog iframe').contentDocument.body.innerText.includes('美容與肌膚管理報告')")
             beauty_report = page.frame_locator("#beauty-report-dialog iframe")
             for expected in ["美容與肌膚管理報告", "測試品牌", "保濕護理測試", "自然光"]:
                 assert expected in beauty_report.locator("body").inner_text(), expected
@@ -254,6 +257,7 @@ def main():
             page.set_viewport_size({"width": 390, "height": 844})
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
             page.screenshot(path="/tmp/life-tree-beauty-mobile.png", full_page=True)
+            page.set_viewport_size({"width": 1280, "height": 900})
 
             # 人物報告包含此人物各模組，不得匯入登入者本人私人美容檔案。
             page.click("[data-view=people]")
@@ -263,7 +267,7 @@ def main():
             assert action_order.index("edit") < action_order.index("export-pdf") < action_order.index("delete")
             page.click('#drawer [data-act="export-pdf"]')
             assert page.locator("#person-report-dialog").is_visible()
-            page.wait_for_function("document.querySelector('#person-report-frame').contentDocument.body.innerText.includes('人物個人報告')")
+            page.wait_for_function("document.querySelector('#person-report-frame')&&document.querySelector('#person-report-frame').contentDocument.body&&document.querySelector('#person-report-frame').contentDocument.body.innerText.includes('人物個人報告')")
             report_frame = page.frame_locator("#person-report-frame")
             report_text = report_frame.locator("body").inner_text()
             report_html = page.locator("#person-report-frame").evaluate("f=>'<!doctype html>'+f.contentDocument.documentElement.outerHTML")
@@ -295,7 +299,10 @@ def main():
             # 完整 JSON 備份可下載並在另一個乾淨帳號匯入；無效檔案不得改動資料。
             page.click("#drawer-close")
             page.click("#btn-settings")
-            assert page.locator("#app-version").inner_text() == "V1.4"
+            assert page.locator("#app-version").inner_text() == "V1.5"
+            assert '不會在 APP 關閉時推播' in page.locator('.reminder-settings').inner_text()
+            page.locator('#settings-form input[name="birthdayReminder"]').uncheck()
+            page.locator('#settings-form input[name="quietReminder"]').uncheck()
             page.locator('#settings-form input[name="themeBrand"]').fill("#805ad5")
             page.locator('#settings-form input[name="themeBg"]').fill("#f2e8ff")
             page.locator('#settings-form input[name="themeSurface"]').fill("#fff9ff")
@@ -303,6 +310,7 @@ def main():
             assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--brand').trim()") == "#805ad5"
             page.click('#settings-form button[type="submit"]')
             page.wait_for_function("window.__mockRemote['user-alpha'].settings.theme.brand==='#805ad5'")
+            assert page.evaluate("window.__mockRemote['user-alpha'].settings.birthdayReminder===false&&window.__mockRemote['user-alpha'].settings.quietReminder===false")
             page.click("#btn-settings")
             assert page.locator('#settings-form input[name="themeBrand"]').input_value() == "#805ad5"
             with page.expect_download() as download_info:
@@ -326,21 +334,52 @@ def main():
             p3.click("#btn-settings")
             p3.click("#btn-import")
             p3.locator("#import-file").set_input_files({"name":"broken.json","mimeType":"application/json","buffer":b'{bad json'})
-            p3.wait_for_function("document.querySelector('#sync-status').textContent.includes('JSON 匯入失敗')")
+            p3.wait_for_function("document.querySelector('#sync-status').textContent.includes('JSON 預覽失敗')")
             assert p3.evaluate("window.LT.getState().people.length") == 0
             p3.locator("#import-file").set_input_files({"name":"life-tree-backup.json","mimeType":"application/json","buffer":backup.encode('utf-8')})
-            p3.wait_for_function("document.querySelector('#sync-status').textContent.includes('JSON 備份合併匯入並同步完成')")
+            p3.wait_for_function("document.querySelector('#import-preview-dialog').open")
+            assert p3.locator('#import-preview-dialog').is_visible()
+            assert '新增 1 位人物' in p3.locator('#import-preview-summary').inner_text()
+            p3.click('#btn-import-confirm')
+            p3.wait_for_function("document.querySelector('#sync-status').textContent.includes('JSON 備份已合併匯入並同步完成')")
             assert p3.evaluate("window.LT.getState().people.length") == 1
             assert p3.evaluate("window.LT.getState().people[0].healthHistory.length") == 2
             assert p3.evaluate("window.LT.getState().people[0].beauty.products[0].name") == "人物專屬精華"
             assert p3.evaluate("window.LT.getState().beauty.profile.skinType") == "敏感性"
             assert p3.evaluate("window.LT.getState().settings.theme.brand") == "#805ad5"
-            # 刪除人物後，從刪除前匯出的完整備份匯入，應還原備份中存在的資料。
-            p3.evaluate("async()=>{window.LT.removePerson(window.LT.getState().people[0].id);await window.Sync.saveAndSync()}")
+            # 預覽同 ID 合併，並警告同名不同 ID；取消時資料不變。
+            duplicate_backup = json.loads(backup)
+            duplicate = json.loads(json.dumps(duplicate_backup["people"][0]))
+            duplicate["id"] = "different-id-same-name"
+            duplicate_backup["people"].append(duplicate)
+            p3.locator("#import-file").set_input_files({"name":"duplicate.json","mimeType":"application/json","buffer":json.dumps(duplicate_backup).encode()})
+            p3.wait_for_function("document.querySelector('#import-preview-dialog').open")
+            assert p3.locator("#import-preview-dialog").is_visible()
+            assert "同名但 ID 不同" in p3.locator("#import-duplicate-warning").inner_text()
+            assert "同 ID 人物 1 位" in p3.locator("#import-preview-summary").inner_text()
+            p3.click("[data-preview-close]")
+            assert p3.evaluate("window.LT.getState().people.length") == 1
+            # 回收桶可復原；永久清除保留刪除標記，避免同步復活。
+            p3.evaluate("window.LT.removePerson(window.LT.getState().people[0].id)")
+            p3.click("#btn-trash")
+            assert p3.locator("#trash-list .trash-item").count() == 1
+            p3.click("#trash-list [data-trash-restore]")
+            p3.wait_for_function("window.__mockRemote['user-alpha'].people.length===1")
+            assert p3.evaluate("window.LT.getState().people.length") == 1
+            p3.click('[data-trash-close]')
+            p3.evaluate("window.LT.removePerson(window.LT.getState().people[0].id)")
+            p3.click("#btn-trash")
+            p3.once("dialog", lambda dialog: dialog.accept())
+            p3.click("#trash-list [data-trash-purge]")
+            p3.wait_for_function("window.__mockRemote['user-alpha'].trash.some(x=>x.status==='purged')")
             assert p3.evaluate("window.LT.getState().people.length") == 0
-            assert p3.evaluate("window.__mockRemote['user-alpha'].people.length") == 0
+            assert p3.evaluate("window.__mockRemote['user-alpha'].tombstones.some(x=>x.kind==='person')")
+            # 從刪除前匯出的完整備份匯入，仍可復原備份資料。
+
             p3.locator("#import-file").set_input_files({"name":"life-tree-backup.json","mimeType":"application/json","buffer":backup.encode('utf-8')})
-            p3.wait_for_function("document.querySelector('#sync-status').textContent.includes('JSON 備份合併匯入並同步完成')")
+            p3.wait_for_function("document.querySelector('#import-preview-dialog').open")
+            p3.click('#btn-import-confirm')
+            p3.wait_for_function("document.querySelector('#sync-status').textContent.includes('JSON 備份已合併匯入並同步完成')")
             assert p3.evaluate("window.LT.getState().people.length") == 1
             assert p3.evaluate("window.LT.getState().interactions.length") >= 1
             assert p3.evaluate("window.LT.getState().people[0].healthHistory.length") == 2

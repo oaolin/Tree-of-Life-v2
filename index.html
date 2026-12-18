@@ -58,6 +58,7 @@
         <svg aria-hidden="true"><use href="#i-search"/></svg>
         <input id="global-search" type="search" placeholder="搜尋人物、標籤、備註…" autocomplete="off" aria-label="搜尋人物、標籤、備註">
       </label>
+      <span id="sync-badge" class="sync-badge is-idle" role="status" aria-live="polite">同步狀態：待命</span>
       <button class="icon-btn" id="btn-settings" type="button" aria-label="設定" title="設定">
         <svg><use href="#i-gear"/></svg>
       </button>
@@ -311,6 +312,7 @@
           <span>多久沒聯絡就提醒（天）</span>
           <input name="quietDays" type="number" min="7" max="365" step="1">
         </label>
+        <fieldset class="reminder-settings"><legend>首頁提醒</legend><label><input type="checkbox" name="birthdayReminder"> 顯示即將生日提醒</label><label><input type="checkbox" name="quietReminder"> 顯示久未聯絡提醒</label><p class="hint">提醒只在開啟 APP 時顯示，不會在 APP 關閉時推播通知。</p></fieldset>
         <section class="theme-settings" aria-labelledby="theme-settings-title">
           <div class="theme-settings-head"><div><h3 id="theme-settings-title">風格顏色</h3><p class="hint">選擇喜歡的顏色，會立即預覽；儲存後同步至你的帳號。</p></div><button class="btn btn-ghost" type="button" id="btn-theme-reset">恢復預設</button></div>
           <div class="theme-color-grid">
@@ -321,10 +323,10 @@
           </div>
         </section>
         <p class="hint">資料先儲存於此裝置，再同步至登入帳號的 Supabase 專屬資料列。</p>
-        <p class="hint">APP 版本：<strong id="app-version">V1.4</strong></p>
+        <p class="hint">APP 版本：<strong id="app-version">V1.5</strong></p>
         <p class="hint">登入帳號：<strong id="settings-account"></strong></p>
         <p class="form-sync-status" id="sync-status" role="status" aria-live="polite"></p>
-        <div class="data-actions"><button class="btn btn-ghost" type="button" id="btn-sync-now">立即同步</button><button class="btn btn-ghost" type="button" id="btn-logout">登出</button></div>
+        <div class="data-actions"><button class="btn btn-ghost" type="button" id="btn-sync-now">立即同步</button><button class="btn btn-ghost" type="button" id="btn-trash">人物回收桶</button><button class="btn btn-ghost" type="button" id="btn-logout">登出</button></div>
         <div class="data-actions">
           <button class="btn btn-ghost" type="button" id="btn-export">
             <svg aria-hidden="true"><use href="#i-download"/></svg><span>匯出 JSON</span>
@@ -342,6 +344,22 @@
         <button class="btn btn-primary" type="submit">儲存</button>
       </footer>
     </form>
+  </dialog>
+
+  <dialog class="modal" id="import-preview-dialog">
+    <section>
+      <header class="modal-head"><h2>匯入備份預覽</h2><button class="icon-btn" type="button" data-preview-close aria-label="取消匯入">×</button></header>
+      <div class="modal-body"><p id="import-preview-summary"></p><div id="import-duplicate-warning" class="import-warning" hidden></div><p class="hint">相同人物 ID 會合併；同名但 ID 不同的資料會作為不同人物匯入。匯入前資料不會被刪除。</p><p class="form-sync-status" id="import-preview-status" role="status" aria-live="polite"></p></div>
+      <footer class="modal-foot"><button class="btn btn-ghost" type="button" data-preview-close>取消</button><button class="btn btn-primary" type="button" id="btn-import-confirm">確認匯入</button></footer>
+    </section>
+  </dialog>
+
+  <dialog class="modal" id="trash-dialog">
+    <section>
+      <header class="modal-head"><h2>人物回收桶</h2><button class="icon-btn" type="button" data-trash-close aria-label="關閉">×</button></header>
+      <div class="modal-body"><p class="hint">人物與互動刪除後會暫存於此；可復原，或永久刪除。</p><div id="trash-list"></div></div>
+      <footer class="modal-foot"><button class="btn btn-ghost" type="button" data-trash-close>完成</button></footer>
+    </section>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
