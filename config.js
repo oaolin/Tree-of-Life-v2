@@ -2,5 +2,5 @@
 window.RENSHU_CONFIG = {
   supabaseUrl: 'https://caytntujwpcwopbrszxn.supabase.co',
   supabasePublishableKey: 'sb_publishable_qEjT-TZD_LIBSibmlMKv9g_zc-gqTqL',
-  pushVapidPublicKey: 'BJZicGIKE2ji5XDvB__ngG5_bGfWHt8gBDvxgk99tSDnVQ5QGIBLD0PeTCPBaZt7Ho1_3kaTxsqedoLIiLtMHSw'
+  pushVapidPublicKey: 'BCyu4yVERvUvRVjn30v2qMY6O5NxxMUueTjlL9mN-J5cjYnmpjCUH572iyVgzCiMeF6xvPU4WRbFK6cbb36Y1-U'
 };
