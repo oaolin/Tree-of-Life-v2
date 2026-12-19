@@ -299,8 +299,10 @@ def main():
             # 完整 JSON 備份可下載並在另一個乾淨帳號匯入；無效檔案不得改動資料。
             page.click("#drawer-close")
             page.click("#btn-settings")
-            assert page.locator("#app-version").inner_text() == "V1.5"
-            assert '不會在 APP 關閉時推播' in page.locator('.reminder-settings').inner_text()
+            assert page.locator("#app-version").inner_text() == "V1.6"
+            assert '活動通知可另外啟用手機 Web Push' in page.locator('.reminder-settings').inner_text()
+            assert page.locator('#tab-events').inner_text() == '活動通知'
+            assert page.locator('#events-root').count() == 1
             page.locator('#settings-form input[name="birthdayReminder"]').uncheck()
             page.locator('#settings-form input[name="quietReminder"]').uncheck()
             page.locator('#settings-form input[name="themeBrand"]').fill("#805ad5")

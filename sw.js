@@ -1,7 +1,7 @@
 /* 人生樹 v3 — 離線快取
    策略：安裝時預先快取核心檔案；請求時先回快取、背景更新（stale-while-revalidate）。 */
 
-const CACHE = 'life-tree-v3.1.13';
+const CACHE = 'life-tree-v3.1.14';
 const CORE = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const CORE = [
   './js/analysis.js',
   './js/beauty.js',
   './js/tree.js',
+  './js/events.js',
   './js/app.js',
   './config.js',
   './manifest.webmanifest',
@@ -47,4 +48,35 @@ self.addEventListener('fetch', (event) => {
       return cached || network;
     })
   );
+});
+
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch (_) {}
+  const title = payload.title || '人生樹活動提醒';
+  const options = {
+    body: payload.body || '你有一項活動提醒。',
+    icon: payload.icon || './assets/icon-192.png',
+    badge: payload.badge || './assets/icon-192.png',
+    tag: payload.tag || 'life-tree-event',
+    data: payload.data || { url: './' },
+    renotify: false,
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = event.notification.data && event.notification.data.url;
+  const fallback = new URL('./', self.registration.scope).href;
+  let url = fallback;
+  try {
+    const candidate = new URL(target || fallback, self.registration.scope);
+    if (candidate.origin === self.location.origin && candidate.pathname.startsWith(new URL(self.registration.scope).pathname)) url = candidate.href;
+  } catch (_) {}
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+    const existing = windows.find((client) => new URL(client.url).origin === self.location.origin);
+    if (existing) return existing.navigate(url).then(() => existing.focus());
+    return clients.openWindow(url);
+  }));
 });

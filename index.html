@@ -73,6 +73,7 @@
     <button class="tab is-active" data-view="tree" role="tab" aria-selected="true" aria-controls="view-tree" id="tab-tree">樹圖</button>
     <button class="tab" data-view="people" role="tab" aria-selected="false" aria-controls="view-people" id="tab-people">人物</button>
     <button class="tab" data-view="feed" role="tab" aria-selected="false" aria-controls="view-feed" id="tab-feed">互動</button>
+    <button class="tab" data-view="events" role="tab" aria-selected="false" aria-controls="view-events" id="tab-events">活動通知</button>
   </nav>
 
   <main id="main">
@@ -142,6 +143,9 @@
       <div id="beauty-panel" role="tabpanel" aria-labelledby="tab-personal-beauty" hidden>
         <div id="beauty-root"></div>
       </div>
+    </section>
+    <section id="view-events" class="view" role="tabpanel" aria-labelledby="tab-events" hidden>
+      <div id="events-root"></div>
     </section>
   </main>
 
@@ -312,7 +316,7 @@
           <span>多久沒聯絡就提醒（天）</span>
           <input name="quietDays" type="number" min="7" max="365" step="1">
         </label>
-        <fieldset class="reminder-settings"><legend>首頁提醒</legend><label><input type="checkbox" name="birthdayReminder"> 顯示即將生日提醒</label><label><input type="checkbox" name="quietReminder"> 顯示久未聯絡提醒</label><p class="hint">提醒只在開啟 APP 時顯示，不會在 APP 關閉時推播通知。</p></fieldset>
+        <fieldset class="reminder-settings"><legend>首頁提醒</legend><label><input type="checkbox" name="birthdayReminder"> 顯示即將生日提醒</label><label><input type="checkbox" name="quietReminder"> 顯示久未聯絡提醒</label><p class="hint">首頁提醒只在開啟 APP 時顯示。活動通知可另外啟用手機 Web Push；須完成伺服器排程與裝置授權。</p></fieldset>
         <section class="theme-settings" aria-labelledby="theme-settings-title">
           <div class="theme-settings-head"><div><h3 id="theme-settings-title">風格顏色</h3><p class="hint">選擇喜歡的顏色，會立即預覽；儲存後同步至你的帳號。</p></div><button class="btn btn-ghost" type="button" id="btn-theme-reset">恢復預設</button></div>
           <div class="theme-color-grid">
@@ -323,7 +327,7 @@
           </div>
         </section>
         <p class="hint">資料先儲存於此裝置，再同步至登入帳號的 Supabase 專屬資料列。</p>
-        <p class="hint">APP 版本：<strong id="app-version">V1.5</strong></p>
+        <p class="hint">APP 版本：<strong id="app-version">V1.6</strong></p>
         <p class="hint">登入帳號：<strong id="settings-account"></strong></p>
         <p class="form-sync-status" id="sync-status" role="status" aria-live="polite"></p>
         <div class="data-actions"><button class="btn btn-ghost" type="button" id="btn-sync-now">立即同步</button><button class="btn btn-ghost" type="button" id="btn-trash">人物回收桶</button><button class="btn btn-ghost" type="button" id="btn-logout">登出</button></div>
@@ -373,6 +377,7 @@
   <script src="js/analysis.js"></script>
   <script src="js/beauty.js"></script>
   <script src="js/tree.js"></script>
+  <script src="js/events.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
