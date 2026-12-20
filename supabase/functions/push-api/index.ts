@@ -29,7 +29,15 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-    if (body.action === "subscribe") {
+    if (body.action === "status") {
+      const endpoint = body.endpoint;
+      if (typeof endpoint !== "string" || !endpoint.startsWith("https://")) {
+        return new Response(JSON.stringify({ error: "Invalid endpoint" }), { status: 400, headers: { ...headers, "Content-Type": "application/json" } });
+      }
+      const { data, error } = await admin.from("life_push_subscriptions").select("id").eq("user_id", user.id).eq("endpoint", endpoint).maybeSingle();
+      if (error) throw error;
+      return new Response(JSON.stringify({ ok: true, subscribed: !!data }), { status: 200, headers: { ...headers, "Content-Type": "application/json" } });
+    } else if (body.action === "subscribe") {
       const sub = body.subscription;
       if (!sub || typeof sub.endpoint !== "string" || !sub.endpoint.startsWith("https://") || !sub.keys?.p256dh || !sub.keys?.auth) {
         return new Response(JSON.stringify({ error: "Invalid push subscription" }), { status: 400, headers: { ...headers, "Content-Type": "application/json" } });

@@ -41,7 +41,8 @@
     if (f.elements.remindAt.checked && (!reminderValue || !isFinite(reminderDate.getTime()) || reminderDate.getTime() <= Date.now() || reminderDate > activityDate)) { setStatus('請設定未來且不晚於活動開始的提醒日期與時間。', true); return; }
     var ids = Array.from(f.querySelectorAll('[name="participant"]:checked')).map(function (x) { return x.value; });
     var people = ids.map(function (pid) { var p = g.LT.findPerson(pid); return p ? { id: p.id, name: p.name } : null; }).filter(Boolean);
-    var record = { owner_id: state.user.id, title: title, starts_at: activityDate.toISOString(), remind_at_time: f.elements.remindAt.checked ? reminderDate.toISOString() : null, participant_ids: people.map(function (p) { return p.id; }), participant_names: people, location: f.elements.location.value.trim(), notes: f.elements.notes.value.trim(), remind_previous_day: f.elements.remindPreviousDay.checked, remind_at: f.elements.remindAt.checked, status: 'scheduled', updated_at: new Date().toISOString() };
+    var existing = id ? state.items.find(function (x) { return x.id === id; }) : null;
+    var record = { owner_id: state.user.id, title: title, starts_at: activityDate.toISOString(), remind_at_time: f.elements.remindAt.checked ? reminderDate.toISOString() : null, participant_ids: people.map(function (p) { return p.id; }), participant_names: people, location: f.elements.location.value.trim(), notes: f.elements.notes.value.trim(), remind_previous_day: f.elements.remindPreviousDay.checked, remind_at: f.elements.remindAt.checked, status: existing ? existing.status : 'scheduled', updated_at: new Date().toISOString() };
     var button = $('button[type="submit"]', f); button.disabled = true; button.textContent = '儲存中…'; setStatus('正在儲存至你的私人活動清單…');
     try {
       var result = id ? await client().from('life_events').update(record).eq('id', id).eq('owner_id', state.user.id) : await client().from('life_events').insert(record);
@@ -55,21 +56,41 @@
     try { var r = await client().from('life_events').delete().eq('id', id).eq('owner_id', state.user.id); if (r.error) throw r.error; await load(); if (g.toast) g.toast('活動已刪除，未發送提醒已取消'); }
     catch (e) { state.error = e.message; render(); }
   }
+  async function completeEvent(id, button) {
+    var item = state.items.find(function (x) { return x.id === id; });
+    if (!item || item.status === 'completed' || !confirm('將「' + item.title + '」標記為已完成，並把活動紀錄加入所有參與人物的互動歷史？')) return;
+    if (button) { button.disabled = true; button.textContent = '處理中…'; }
+    try {
+      var result = await client().from('life_events').update({ status: 'completed', updated_at: new Date().toISOString() }).eq('id', id).eq('owner_id', state.user.id).select('id').maybeSingle();
+      if (result.error) throw result.error;
+      if (!result.data) throw new Error('找不到此活動，或目前帳號沒有權限更新。');
+      item.status = 'completed'; item.updated_at = new Date().toISOString();
+      var added = g.LT.addCompletedEventInteractions(item), syncError = '';
+      try { await g.Sync.saveAndSync(); } catch (e) { syncError = e.message || String(e); }
+      await load();
+      if (syncError) state.error = '活動已完成，人物互動紀錄已保留在本機；同步失敗：' + syncError + '。請稍後重新同步。';
+      render();
+      if (g.toast) g.toast(added ? '活動已完成，已加入 ' + added + ' 位參與人物的互動紀錄' : '活動已完成；沒有新增參與人物互動紀錄');
+    } catch (e) { state.error = '完成活動失敗：' + (e.message || String(e)); render(); }
+    finally { if (button) { button.disabled = false; button.textContent = '完成活動'; } }
+  }
   function render() {
     var el = root(); if (!el || !state.user) return;
     var sorted = state.items.slice().sort(function (a, b) { return a.starts_at.localeCompare(b.starts_at); });
     var cards = sorted.map(function (x) {
       var participants = Array.isArray(x.participant_names) ? x.participant_names.map(function (p) { return p.name || ''; }).filter(Boolean).join('、') : '';
       var reminderTime = x.remind_at ? '指定時間 ' + new Intl.DateTimeFormat('zh-TW', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(x.remind_at_time || x.starts_at)) : '';
-      return '<article class="event-card"><div class="event-date"><strong>' + esc(dateLabel(x.starts_at)) + '</strong><span>' + (x.remind_previous_day ? '前一天' : '') + (x.remind_previous_day && x.remind_at ? '＋' : '') + (x.remind_at ? esc(reminderTime) : '') + (x.remind_previous_day || x.remind_at ? '提醒' : '未設定提醒') + '</span></div><div class="event-info"><h3>' + esc(x.title) + '</h3>' + (participants ? '<p><b>參與人物</b> ' + esc(participants) + '</p>' : '') + (x.location ? '<p><b>地點</b> ' + esc(x.location) + '</p>' : '') + (x.notes ? '<p class="event-note">' + esc(x.notes) + '</p>' : '') + '</div><div class="event-actions"><button class="btn btn-ghost" type="button" data-event-edit="' + esc(x.id) + '">編輯</button><button class="btn btn-danger" type="button" data-event-delete="' + esc(x.id) + '">刪除</button></div></article>';
+      var completed = x.status === 'completed';
+      return '<article class="event-card' + (completed ? ' is-completed' : '') + '"><div class="event-date"><strong>' + esc(dateLabel(x.starts_at)) + '</strong><span>' + (x.remind_previous_day ? '前一天' : '') + (x.remind_previous_day && x.remind_at ? '＋' : '') + (x.remind_at ? esc(reminderTime) : '') + (x.remind_previous_day || x.remind_at ? '提醒' : '未設定提醒') + '</span></div><div class="event-info"><h3>' + esc(x.title) + (completed ? ' <span class="event-completed-badge">已完成</span>' : '') + '</h3>' + (participants ? '<p><b>參與人物</b> ' + esc(participants) + '</p>' : '') + (x.location ? '<p><b>地點</b> ' + esc(x.location) + '</p>' : '') + (x.notes ? '<p class="event-note">' + esc(x.notes) + '</p>' : '') + '</div><div class="event-actions">' + (!completed ? '<button class="btn btn-primary" type="button" data-event-complete="' + esc(x.id) + '">完成活動</button>' : '') + '<button class="btn btn-ghost" type="button" data-event-edit="' + esc(x.id) + '">編輯</button><button class="btn btn-danger" type="button" data-event-delete="' + esc(x.id) + '">刪除</button></div></article>';
     }).join('');
-    var pushText = state.push === 'enabled' ? '此裝置已啟用推播' : state.push === 'unsupported' ? '此瀏覽器目前不支援背景推播' : state.push === 'denied' ? '通知權限已被拒絕，請至系統／瀏覽器設定開啟' : '啟用此裝置的手機推播';
+    var pushText = state.push === 'enabled' ? '此裝置推播已啟用並同步' : state.push === 'needs-sync' ? '裝置通知未綁定帳號，點此修復' : state.push === 'check-error' ? '無法驗證伺服器訂閱，點此重試' : state.push === 'unsupported' ? '此瀏覽器目前不支援背景推播' : state.push === 'denied' ? '通知權限已被拒絕，請至系統／瀏覽器設定開啟' : '啟用此裝置的手機推播';
     var isEnabled = state.push === 'enabled';
     el.innerHTML = '<section class="events-hero"><div><span class="events-eyebrow">PRIVATE EVENT REMINDERS</span><h1>多人活動通知</h1><p>為聚餐、邀約或重要事項設定時間；所選人物只是你的私人參與者標記，推播只會送到你已啟用的裝置。</p></div><button class="btn ' + (isEnabled ? 'btn-ghost' : 'btn-primary') + '" type="button" id="btn-event-push">' + esc(pushText) + '</button></section><p class="event-lockscreen-note">通知可能顯示在手機鎖定畫面；本 APP 不會把活動分享給所選人物。</p>' + (state.error ? '<p class="event-alert is-error" role="alert">' + esc(state.error) + '</p>' : '') + '<div class="events-toolbar"><div><h2>你的活動</h2><p>前一天提醒為活動前 24 小時；提醒由伺服器排程，APP 關閉時也可發送。</p></div><button class="btn btn-primary" type="button" id="btn-event-add">＋ 新增活動</button></div>' + (state.loading ? '<p class="event-empty">正在讀取活動…</p>' : cards || '<div class="event-empty"><strong>尚未建立活動</strong><p>新增餐廳聚餐或邀約，並選擇希望接收的提醒時點。</p></div>');
     $('#btn-event-add').addEventListener('click', function () { openDialog(); });
     $('#btn-event-push').addEventListener('click', function () { if (isEnabled) disablePush(); else enablePush(); });
     el.querySelectorAll('[data-event-edit]').forEach(function (b) { b.addEventListener('click', function () { openDialog(b.dataset.eventEdit); }); });
     el.querySelectorAll('[data-event-delete]').forEach(function (b) { b.addEventListener('click', function () { removeEvent(b.dataset.eventDelete); }); });
+    el.querySelectorAll('[data-event-complete]').forEach(function (b) { b.addEventListener('click', function () { completeEvent(b.dataset.eventComplete, b); }); });
   }
   async function load() {
     if (!state.user) return; state.loading = true; state.error = ''; render();
@@ -83,7 +104,10 @@
     try {
       if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { state.push = 'unsupported'; return; }
       if (Notification.permission === 'denied') { state.push = 'denied'; return; }
-      var reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); state.push = sub ? 'enabled' : 'disabled';
+      var reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+      if (!sub) { state.push = 'disabled'; return; }
+      try { var server = await pushApi({ action: 'status', endpoint: sub.endpoint }); state.push = server && server.subscribed ? 'enabled' : 'needs-sync'; }
+      catch (_) { state.push = 'check-error'; }
     } catch (_) { state.push = 'unsupported'; }
   }
   async function enablePush() {

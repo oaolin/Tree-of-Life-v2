@@ -299,12 +299,16 @@ def main():
             # 完整 JSON 備份可下載並在另一個乾淨帳號匯入；無效檔案不得改動資料。
             page.click("#drawer-close")
             page.click("#btn-account")
-            assert page.locator("#app-version").inner_text() == "V1.8"
+            assert page.locator("#app-version").inner_text() == "V1.9"
             assert page.locator("#btn-settings").count() == 0
             assert page.locator("#sync-badge").evaluate("e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=window.innerWidth}")
             assert '活動通知可另外啟用手機 Web Push' in page.locator('.reminder-settings').inner_text()
             assert page.locator('#tab-events').inner_text() == '活動通知'
             assert page.locator('#events-root').count() == 1
+            event_test = page.evaluate("""() => {const p=window.LT.getState().people[0], e={id:'test-event-1',title:'完成活動測試',starts_at:'2026-12-19T12:30:00+08:00',participant_ids:[p.id],participant_names:[{id:p.id,name:p.name}],location:'測試餐廳',notes:'測試備註'};const first=window.LT.addCompletedEventInteractions(e),second=window.LT.addCompletedEventInteractions(e),rows=window.LT.interactionsOf(p.id).filter(i=>i.recordKind==='event'&&i.recordId===e.id);return {first,second,count:rows.length,type:rows[0]&&rows[0].type,topic:rows[0]&&rows[0].topic};}""")
+            assert event_test == {"first": 1, "second": 0, "count": 1, "type": "活動", "topic": "完成活動：完成活動測試"}
+            page.evaluate("async()=>await window.Sync.saveAndSync()")
+            page.wait_for_function("window.__mockRemote['user-alpha'].interactions.some(i=>i.recordKind==='event'&&i.recordId==='test-event-1')")
             page.locator('#settings-form input[name="birthdayReminder"]').uncheck()
             page.locator('#settings-form input[name="quietReminder"]').uncheck()
             page.locator('#settings-form input[name="themeBrand"]').fill("#805ad5")

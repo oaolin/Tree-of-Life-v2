@@ -701,8 +701,12 @@ output { font-weight: 700; color: var(--brand); margin-left: 4px; }
 .event-info p { margin: 3px 0; color: var(--ink-soft); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .event-info p b { margin-right: 5px; color: var(--muted); font-size: 11px; }
 .event-info .event-note { margin-top: 7px; color: var(--muted); }
+.event-card.is-completed { background: var(--surface-2); border-color: #d7e5d8; }
+.event-card.is-completed .event-info h3 { color: var(--muted); }
+.event-completed-badge { display: inline-block; vertical-align: middle; padding: 3px 8px; border-radius: 999px; color: #356b4b; background: #e4f0e5; font: 600 10px/1.5 var(--font); }
 .event-actions { display: flex; gap: 6px; }
 .event-actions .btn { padding: 7px 12px; font-size: 12px; }
+.event-actions .btn:disabled { opacity: .6; cursor: wait; }
 .event-alert { margin: 0; padding: 12px 14px; border: 1px solid #ead4d0; border-radius: 11px; color: var(--danger); background: #fcf0ee; font-size: 12px; overflow-wrap: anywhere; }
 .event-modal { width: min(600px, calc(100% - 28px)); }
 .event-modal input[type="datetime-local"] { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 9px 12px; width: 100%; }
@@ -727,6 +731,7 @@ output { font-weight: 700; color: var(--brand); margin-left: 4px; }
   .events-toolbar .btn { justify-content: center; }
   .event-card { grid-template-columns: 1fr; gap: 10px; }
   .event-date { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .event-actions { justify-content: flex-end; }
+  .event-actions { justify-content: flex-start; flex-wrap: wrap; }
+  .event-actions .btn { min-height: 40px; }
   #event-people-options { grid-template-columns: 1fr; }
 }

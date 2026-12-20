@@ -24,6 +24,7 @@ Deno.serve(async (req) => {
     const { data: jobs, error: claimError } = await db.rpc("claim_life_event_reminders", { p_limit: 50 });
     if (claimError) throw claimError;
     let delivered = 0;
+    let failed = 0;
     for (const job of jobs ?? []) {
       try {
         const [{ data: event, error: eventError }, { data: subscriptions, error: subscriptionError }] = await Promise.all([
@@ -60,16 +61,21 @@ Deno.serve(async (req) => {
             throw error;
           }
         }));
-        const failures = results.filter((result) => result.status === "rejected").length;
-        if (!ok) throw new Error("Push service rejected all devices (" + failures + " failures)");
+        const failures = results.filter((result): result is PromiseRejectedResult => result.status === "rejected").map((result) => {
+          const error = result.reason as { statusCode?: number; message?: string };
+          return { statusCode: error?.statusCode ?? null, message: String(error?.message ?? "Push request failed").slice(0, 160) };
+        });
+        if (failures.length) console.error("push provider failures (no endpoints logged)", failures);
+        if (!ok) throw new Error("Push service rejected all devices (" + failures.length + " failures; " + failures.map((failure) => failure.statusCode ? "HTTP " + failure.statusCode : failure.message).join(", ") + ")");
         delivered++;
-        await db.rpc("finish_life_event_reminder", { p_id: job.id, p_delivered: true, p_error: failures ? failures + " device(s) unavailable" : "" });
+        await db.rpc("finish_life_event_reminder", { p_id: job.id, p_delivered: true, p_error: failures.length ? failures.length + " device(s) unavailable" : "" });
       } catch (error) {
+        failed++;
         console.error("reminder delivery failed", job.id, error);
         await db.rpc("finish_life_event_reminder", { p_id: job.id, p_delivered: false, p_error: String(error).slice(0, 500) });
       }
     }
-    return new Response(JSON.stringify({ ok: true, claimed: jobs?.length ?? 0, delivered }), { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ ok: true, claimed: jobs?.length ?? 0, delivered, failed }), { status: 200, headers: { "Content-Type": "application/json" } });
   } catch (error) {
     console.error("dispatch-reminders:", error);
     return new Response(JSON.stringify({ error: "Reminder dispatch failed" }), { status: 500, headers: { "Content-Type": "application/json" } });
