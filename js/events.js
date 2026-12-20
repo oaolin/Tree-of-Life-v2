@@ -47,13 +47,13 @@
     try {
       var result = id ? await client().from('life_events').update(record).eq('id', id).eq('owner_id', state.user.id) : await client().from('life_events').insert(record);
       if (result.error) throw result.error;
-      $('#event-dialog').close(); await load(); if (g.toast) g.toast(id ? '活動已更新' : '活動已建立');
+      $('#event-dialog').close(); await load(); if (g.showToast) g.showToast(id ? '活動已更新' : '活動已建立');
     } catch (e) { setStatus(e.message || '儲存失敗。請確認已套用 Supabase 活動資料庫遷移。', true); }
     finally { button.disabled = false; button.textContent = '儲存活動'; }
   }
   async function removeEvent(id) {
     var item = state.items.find(function (x) { return x.id === id; }); if (!item || !confirm('刪除活動「' + item.title + '」及其未發送提醒？')) return;
-    try { var r = await client().from('life_events').delete().eq('id', id).eq('owner_id', state.user.id); if (r.error) throw r.error; await load(); if (g.toast) g.toast('活動已刪除，未發送提醒已取消'); }
+    try { var r = await client().from('life_events').delete().eq('id', id).eq('owner_id', state.user.id); if (r.error) throw r.error; await load(); if (g.showToast) g.showToast('活動已刪除，未發送提醒已取消'); }
     catch (e) { state.error = e.message; render(); }
   }
   async function completeEvent(id, button) {
@@ -70,7 +70,7 @@
       await load();
       if (syncError) state.error = '活動已完成，人物互動紀錄已保留在本機；同步失敗：' + syncError + '。請稍後重新同步。';
       render();
-      if (g.toast) g.toast(added ? '活動已完成，已加入 ' + added + ' 位參與人物的互動紀錄' : '活動已完成；沒有新增參與人物互動紀錄');
+      if (g.showToast) g.showToast(added ? '活動已完成，已加入 ' + added + ' 位參與人物的互動紀錄' : '活動已完成；沒有新增參與人物互動紀錄');
     } catch (e) { state.error = '完成活動失敗：' + (e.message || String(e)); render(); }
     finally { if (button) { button.disabled = false; button.textContent = '完成活動'; } }
   }
@@ -121,11 +121,11 @@
       var sub = await reg.pushManager.getSubscription();
       if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeKey(cfg.pushVapidPublicKey) });
       await pushApi({ action: 'subscribe', subscription: sub.toJSON(), userAgent: navigator.userAgent });
-      state.push = 'enabled'; state.error = ''; render(); if (g.toast) g.toast('此裝置已啟用活動推播');
+      state.push = 'enabled'; state.error = ''; render(); if (g.showToast) g.showToast('此裝置已啟用活動推播');
     } catch (e) { state.error = '啟用推播失敗：' + (e.message || '請確認 Edge Function 與 VAPID 設定已部署。'); render(); }
   }
   async function disablePush() {
-    try { var reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub) { await pushApi({ action: 'unsubscribe', endpoint: sub.endpoint }); await sub.unsubscribe(); } state.push = 'disabled'; render(); if (g.toast) g.toast('此裝置已關閉推播'); }
+    try { var reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub) { await pushApi({ action: 'unsubscribe', endpoint: sub.endpoint }); await sub.unsubscribe(); } state.push = 'disabled'; render(); if (g.showToast) g.showToast('此裝置已關閉推播'); }
     catch (e) { state.error = '關閉推播失敗：' + e.message; render(); }
   }
   async function init() {
