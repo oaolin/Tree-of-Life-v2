@@ -14,12 +14,14 @@ create table if not exists public.life_events (
   notes text not null default '' check (char_length(notes) <= 4000),
   remind_previous_day boolean not null default true,
   remind_at boolean not null default true,
+  remind_at_time timestamptz,
   status text not null default 'scheduled' check (status in ('scheduled','cancelled','completed')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 create index if not exists life_events_owner_start_idx on public.life_events(owner_id, starts_at);
+alter table public.life_events add column if not exists remind_at_time timestamptz;
 alter table public.life_events enable row level security;
 drop policy if exists life_events_select_own on public.life_events;
 drop policy if exists life_events_insert_own on public.life_events;
@@ -83,9 +85,9 @@ begin
       values (new.id, new.owner_id, 'previous_day', new.starts_at - interval '24 hours')
       on conflict (event_id, kind) do update set owner_id = excluded.owner_id, send_at = excluded.send_at, status = 'pending', attempt_count = 0, locked_at = null, sent_at = null, last_error = '' where life_event_reminders.status <> 'sent';
     end if;
-    if new.remind_at then
+    if new.remind_at and coalesce(new.remind_at_time, new.starts_at) > now() then
       insert into public.life_event_reminders(event_id, owner_id, kind, send_at)
-      values (new.id, new.owner_id, 'at_time', new.starts_at)
+      values (new.id, new.owner_id, 'at_time', coalesce(new.remind_at_time, new.starts_at))
       on conflict (event_id, kind) do update set owner_id = excluded.owner_id, send_at = excluded.send_at, status = 'pending', attempt_count = 0, locked_at = null, sent_at = null, last_error = '' where life_event_reminders.status <> 'sent';
     end if;
   end if;
@@ -95,7 +97,7 @@ end;
 $$;
 revoke all on function public.sync_life_event_reminders() from public, anon, authenticated;
 drop trigger if exists life_events_schedule_reminders on public.life_events;
-create trigger life_events_schedule_reminders before insert or update of starts_at, remind_previous_day, remind_at, status on public.life_events for each row execute function public.sync_life_event_reminders();
+create trigger life_events_schedule_reminders before insert or update of starts_at, remind_previous_day, remind_at, remind_at_time, status on public.life_events for each row execute function public.sync_life_event_reminders();
 
 -- Atomically claim work to avoid duplicate dispatch when scheduled invocations overlap.
 create or replace function public.claim_life_event_reminders(p_limit integer default 50)

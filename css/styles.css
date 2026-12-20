@@ -663,8 +663,17 @@ output { font-weight: 700; color: var(--brand); margin-left: 4px; }
 .trash-item strong { overflow-wrap: anywhere; }.trash-item small { color: var(--muted); font-size: 11px; }
 .trash-item .row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .trash-item .btn { min-height: 40px; padding: 7px 11px; font-size: 12px; }
-@media(max-width:640px) { .sync-badge { order: 5; flex: 1 0 100%; justify-content: center; }.trash-item { align-items: flex-start; flex-direction: column; }.trash-item .row-actions { width: 100%; }.trash-item .row-actions .btn { flex: 1; justify-content: center; } }
-@media(max-width:640px) { .header-tools { flex-wrap: wrap; }.sync-badge { order: 5; flex: 1 0 100%; } }
+@media(max-width:640px) {
+  .sync-badge { order: initial; flex: none; justify-content: center; white-space: normal; text-align: center; }
+  .trash-item { align-items: flex-start; flex-direction: column; }
+  .trash-item .row-actions { width: 100%; }
+  .trash-item .row-actions .btn { flex: 1; justify-content: center; }
+  .header-tools { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; flex: 1 1 100%; justify-content: stretch; }
+  .header-tools .search, .header-tools .sync-badge { grid-column: 1 / -1; width: 100%; max-width: none; }
+  .account-button { grid-column: 1; justify-self: start; min-width: 0; max-width: 100%; }
+  .account-button span { max-width: 100%; }
+  #btn-add-person { grid-column: 2; justify-self: end; }
+}
 
 
 /* ---------- 多人活動通知 ---------- */
@@ -705,6 +714,9 @@ output { font-weight: 700; color: var(--brand); margin-left: 4px; }
 .event-person-option span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .event-person-option small { margin-left: auto; color: var(--muted); font-size: 10px; }
 .event-reminders label { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 13px; }
+.event-reminders .event-reminder-time { display: grid; gap: 6px; margin: 4px 0 0; }
+.event-reminder-time small { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.event-reminder-time input:disabled { opacity: .55; }
 #event-form-status { min-height: 0; }
 #event-form-status:not(.is-error) { color: var(--brand); }
 @media (max-width: 680px) {

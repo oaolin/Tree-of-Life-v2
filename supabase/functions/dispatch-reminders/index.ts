@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
         if (!subscriptions?.length) throw new Error("No subscribed devices for this account");
 
         const when = new Intl.DateTimeFormat("zh-TW", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Taipei" }).format(new Date(event.starts_at));
-        const prefix = job.kind === "previous_day" ? "明天的活動" : "活動時間到了";
+        const prefix = job.kind === "previous_day" ? "明天的活動" : "你設定的提醒時間到了";
         const body = [prefix + " · " + when, event.location ? "地點：" + event.location : ""].filter(Boolean).join("\n");
         const payload = JSON.stringify({
           title: "活動提醒：" + event.title,

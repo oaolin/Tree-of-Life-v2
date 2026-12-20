@@ -59,10 +59,7 @@
         <input id="global-search" type="search" placeholder="搜尋人物、標籤、備註…" autocomplete="off" aria-label="搜尋人物、標籤、備註">
       </label>
       <span id="sync-badge" class="sync-badge is-idle" role="status" aria-live="polite">同步狀態：待命</span>
-      <button class="icon-btn" id="btn-settings" type="button" aria-label="設定" title="設定">
-        <svg><use href="#i-gear"/></svg>
-      </button>
-      <button class="btn btn-ghost account-button" id="btn-account" type="button" title="帳號與登出"><span id="account-email"></span></button>
+      <button class="btn btn-ghost account-button" id="btn-account" type="button" aria-label="帳號與設定" title="帳號與設定"><span id="account-email"></span></button>
       <button class="btn btn-primary" id="btn-add-person" type="button">
         <svg aria-hidden="true"><use href="#i-plus"/></svg><span>新增人物</span>
       </button>
@@ -327,7 +324,7 @@
           </div>
         </section>
         <p class="hint">資料先儲存於此裝置，再同步至登入帳號的 Supabase 專屬資料列。</p>
-        <p class="hint">APP 版本：<strong id="app-version">V1.7</strong></p>
+        <p class="hint">APP 版本：<strong id="app-version">V1.8</strong></p>
         <p class="hint">登入帳號：<strong id="settings-account"></strong></p>
         <p class="form-sync-status" id="sync-status" role="status" aria-live="polite"></p>
         <div class="data-actions"><button class="btn btn-ghost" type="button" id="btn-sync-now">立即同步</button><button class="btn btn-ghost" type="button" id="btn-trash">人物回收桶</button><button class="btn btn-ghost" type="button" id="btn-logout">登出</button></div>

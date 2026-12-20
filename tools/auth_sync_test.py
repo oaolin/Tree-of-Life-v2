@@ -298,8 +298,10 @@ def main():
 
             # 完整 JSON 備份可下載並在另一個乾淨帳號匯入；無效檔案不得改動資料。
             page.click("#drawer-close")
-            page.click("#btn-settings")
-            assert page.locator("#app-version").inner_text() == "V1.7"
+            page.click("#btn-account")
+            assert page.locator("#app-version").inner_text() == "V1.8"
+            assert page.locator("#btn-settings").count() == 0
+            assert page.locator("#sync-badge").evaluate("e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=window.innerWidth}")
             assert '活動通知可另外啟用手機 Web Push' in page.locator('.reminder-settings').inner_text()
             assert page.locator('#tab-events').inner_text() == '活動通知'
             assert page.locator('#events-root').count() == 1
@@ -313,7 +315,7 @@ def main():
             page.click('#settings-form button[type="submit"]')
             page.wait_for_function("window.__mockRemote['user-alpha'].settings.theme.brand==='#805ad5'")
             assert page.evaluate("window.__mockRemote['user-alpha'].settings.birthdayReminder===false&&window.__mockRemote['user-alpha'].settings.quietReminder===false")
-            page.click("#btn-settings")
+            page.click("#btn-account")
             assert page.locator('#settings-form input[name="themeBrand"]').input_value() == "#805ad5"
             with page.expect_download() as download_info:
                 page.click("#btn-export")
@@ -333,7 +335,7 @@ def main():
             p3.fill("#auth-form input[name=password]", "mock-password")
             p3.click("#btn-auth-submit")
             p3.wait_for_function("!document.querySelector('#app-shell').hidden")
-            p3.click("#btn-settings")
+            p3.click("#btn-account")
             p3.click("#btn-import")
             p3.locator("#import-file").set_input_files({"name":"broken.json","mimeType":"application/json","buffer":b'{bad json'})
             p3.wait_for_function("document.querySelector('#sync-status').textContent.includes('JSON 預覽失敗')")
@@ -391,7 +393,7 @@ def main():
 
             # 另一個瀏覽器（全新 localStorage）以同帳號讀取 mock 雲端快照。
             remote = page.evaluate("JSON.stringify(window.__mockRemote)")
-            c2 = browser.new_context(service_workers="block")
+            c2 = browser.new_context(service_workers="block", viewport={"width":390,"height":844})
             c2.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2*", lambda route: route.fulfill(content_type="application/javascript", body=MOCK_SDK))
             c2.add_init_script("window.__mockRemote=" + remote + ";")
             p2 = c2.new_page()
@@ -400,6 +402,9 @@ def main():
             p2.fill("#auth-form input[name=password]", "mock-password")
             p2.click("#btn-auth-submit")
             p2.wait_for_function("!document.querySelector('#app-shell').hidden")
+            assert p2.locator("#sync-badge").evaluate("e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=window.innerWidth}")
+            assert p2.locator("#btn-settings").count() == 0
+            assert p2.locator("#btn-account").evaluate("e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right<=window.innerWidth}")
             assert p2.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--brand').trim()") == "#805ad5"
             p2.click("[data-view=people]")
             p2.wait_for_selector(".person-card")
@@ -411,7 +416,18 @@ def main():
             person_beauty = p2.evaluate("id=>window.LT.getBeauty(id).profile.skinType", person_id)
             assert person_beauty == "油性"
             assert p2.evaluate("Object.keys(localStorage).some(k=>k==='life-tree.v2:user-alpha')")
-            print("PASS: auth gate, local-first failure retention, retry without duplicate, analysis proposals, beauty CRUD/photos/compare/history/mobile layout, second-browser snapshot read")
+            p2.click("[data-view=events]")
+            p2.wait_for_selector("#btn-event-add")
+            p2.click("#btn-event-add")
+            assert p2.locator('#event-form input[name="remindAtTime"]').is_visible()
+            assert p2.locator('#event-form input[name="remindAtTime"]').is_enabled()
+            p2.locator('#event-form input[name="title"]').fill("手機提醒欄位測試")
+            p2.locator('#event-form input[name="startsAt"]').fill("2030-01-01T18:00")
+            p2.locator('#event-form input[name="remindAtTime"]').fill("2030-01-01T19:00")
+            p2.locator('#event-form button[type="submit"]').click()
+            assert "不晚於活動開始" in p2.locator("#event-form-status").inner_text()
+            assert p2.locator('#event-form input[name="remindAtTime"]').evaluate("e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right<=window.innerWidth}")
+            print("PASS: auth gate, sync retry, data privacy, 390px mobile header layout, custom reminder datetime validation, event UI, second-browser snapshot read")
             c1.close(); c2.close(); browser.close()
     finally:
         server.shutdown(); server.server_close()
